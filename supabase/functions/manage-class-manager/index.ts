@@ -6,7 +6,6 @@ const SUPABASE_ANON_KEY =
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
   "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const OWNER_EMAIL = "pqtuan399@gmail.com";
 const UNIT_ID = "f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541";
 const INTERNAL_EMAIL_DOMAIN = "staff.dyhymhhfsgzwglhacqng.supabase.co";
 const ALLOWED_ORIGINS = new Set([
@@ -77,8 +76,8 @@ Deno.serve(async (request: Request) => {
 
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   const actor = authData.user;
-  if (authError || !actor || (actor.email ?? "").toLowerCase() !== OWNER_EMAIL) {
-    return response(403, { error: "Only the designated owner account may manage class-manager credentials." }, origin);
+  if (authError || !actor) {
+    return response(403, { error: "Only a signed-in account may manage class-manager credentials." }, origin);
   }
 
   let payload: Record<string, unknown>;
@@ -100,6 +99,7 @@ Deno.serve(async (request: Request) => {
     .eq("user_id", actor.id)
     .eq("role", "ADMIN")
     .eq("active", true)
+    .eq("email", "github:337215555")
     .maybeSingle();
 
   if (ownerPermissionError || !ownerPermission) {
