@@ -32,21 +32,33 @@ Migration thứ năm có tính lặp an toàn: tạo đơn vị nếu chưa tồ
 
 ## Chạy migrations qua GitHub Actions
 
-Có workflow thủ công: **Actions → Apply Supabase PostgreSQL migrations → Run workflow**.
+GitHub Actions dùng **Supabase CLI** để đọc các file trong `supabase/migrations/` và chạy `supabase db push`. Supabase ghi lại lịch sử trong `supabase_migrations.schema_migrations`, xem trước được các migration đang chờ bằng `--dry-run`, và những migration đã áp dụng sẽ không bị chạy lại.
 
-**Chạy audit chỉ đọc trước khi thay đổi production:** sau khi thêm secret, chạy workflow **Actions → Audit Supabase database before migration**. Workflow chỉ liệt kê schema, tên bảng và số dòng; không đọc nội dung thành viên, không ghi/xóa dữ liệu. Gửi lại kết quả để xác nhận project có bảng trùng tên hay dữ liệu sẵn có trước khi chạy migration.
+### Kết nối một lần
 
-Sau khi audit xác nhận an toàn, mới chạy workflow áp dụng SQL.
-
-Trước lần chạy đầu, cần thêm một Repository Secret trong GitHub:
+Thêm Repository Secret sau trong GitHub:
 
 - Tên: `SUPABASE_DB_URL`.
-- Giá trị: connection string PostgreSQL của đúng project Supabase, lấy từ nút **Connect** trong Supabase Dashboard. Nên dùng kết nối Direct hoặc Session Pooler, bật SSL theo chuỗi kết nối được Supabase cung cấp.
-- Không dán connection string hoặc database password vào mã nguồn, issue, chat hay log. Mở [GitHub Repository Secrets](https://github.com/pqtuan399-maker/diem-danh-tntt/settings/secrets/actions), chọn **New repository secret** và đặt tên chính xác là `SUPABASE_DB_URL`.
+- Giá trị: PostgreSQL connection string của đúng project Supabase, lấy từ nút **Connect** trong Supabase Dashboard. Chọn Direct hoặc Session Pooler và dùng chuỗi kết nối SSL do Supabase cung cấp.
 
-Sau đó chạy workflow trên nhánh `main` và nhập chính xác `APPLY` để xác nhận. Workflow áp dụng các file theo thứ tự tên và báo UUID xứ đoàn sau khi hoàn tất. Workflow chỉ chạy khi người dùng chủ động kích hoạt; push mã nguồn không tự ý thay đổi database production.
+Mở [GitHub Repository Secrets](https://github.com/pqtuan399-maker/diem-danh-tntt/settings/secrets/actions), chọn **New repository secret** và đặt tên chính xác `SUPABASE_DB_URL`. Không dán connection string hoặc database password vào chat, mã nguồn hay log.
 
-Nếu chưa có Repository Secret `SUPABASE_DB_URL`, workflow sẽ dừng an toàn. Không thay thế secret này bằng publishable key.
+### Lần triển khai đầu tiên
+
+1. Chạy workflow **Audit Supabase database before migration** trước. Đây là bước chỉ đọc bảng/schema và số dòng, không sửa dữ liệu.
+2. Kiểm tra kết quả audit để chắc chắn các bảng đích không xung đột với dữ liệu hiện có.
+3. Khi đã xác nhận an toàn, mở Actions → **Deploy Supabase SQL migrations** → Run workflow và nhập chính xác `APPLY`.
+4. GitHub sẽ chạy `supabase db push --dry-run` để xem trước, sau đó mới `supabase db push --yes` để áp dụng và ghi migration history.
+
+Migration số 6 có thay đổi trạng thái quyền của các tài khoản phụ trách lớp cũ dùng Gmail (khóa quyền cũ, không xóa bản ghi). Cần xem xét điểm này trong audit trước khi xác nhận lần đầu.
+
+### Các lần cập nhật sau
+
+Khi đã thiết lập baseline thành công, mỗi khi có **file migration mới** được thêm vào `supabase/migrations/` và đẩy lên nhánh `main`, GitHub Actions sẽ tự chạy quy trình preview rồi apply. Supabase chỉ áp dụng các migration chưa có trong lịch sử.
+
+Không sửa lại file migration đã chạy trên production. Mỗi thay đổi schema mới phải là file mới có timestamp mới. Không xóa lịch sử migration để ép chạy lại.
+
+Workflow database dùng connection string lưu trong GitHub Secret; nó không cần đưa service_role key vào trình duyệt. Workflow triển khai Edge Function là riêng và cần thêm `SUPABASE_ACCESS_TOKEN` như hướng dẫn bên dưới.
 
 ## Tài khoản ADMIN và phụ trách lớp
 
