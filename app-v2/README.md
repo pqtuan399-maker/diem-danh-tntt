@@ -20,7 +20,7 @@
 3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541` và cấp ADMIN cho `pqtuan399@gmail.com` khi tài khoản Auth xuất hiện. Migration thứ sáu thêm đăng nhập username/password cho phụ trách lớp và giữ duy nhất tài khoản chủ sở hữu ở vai trò ADMIN.
 4. Chỉ ADMIN `pqtuan399@gmail.com` đăng nhập bằng Google OAuth. Cần OAuth Client ID và Client Secret do Google Cloud Console cấp; chỉ nhập Client Secret trong Supabase Dashboard → Authentication → Providers → Google. Không đưa secret vào GitHub hoặc `config.js`.
 5. Người phụ trách lớp không cần Gmail. ADMIN tạo username, mật khẩu ban đầu và lớp được giao trong trang Quản trị. Tài khoản nội bộ được tạo bởi Edge Function `manage-class-manager`; password được Supabase Auth lưu dưới dạng hash.
-6. Bật Email/Password provider trong Supabase Auth. Không cần mở đăng ký công khai: tài khoản phụ trách lớp chỉ được tạo qua Edge Function sau khi ADMIN xác thực.
+6. Kiểm tra Email/Password provider trong Supabase Auth đang bật (thông thường đã bật mặc định). Không cần mở đăng ký công khai: tài khoản phụ trách lớp chỉ được tạo qua Edge Function sau khi ADMIN xác thực.
 7. Thêm GitHub Repository Secret `SUPABASE_ACCESS_TOKEN`, rồi chạy workflow **Actions → Deploy class manager authentication function** để triển khai Edge Function lên project hiện có.
 8. Thêm URL ứng dụng `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/` vào Supabase Authentication → URL Configuration. Callback Google dùng đúng URL Supabase hiển thị trong phần Google provider.
 
