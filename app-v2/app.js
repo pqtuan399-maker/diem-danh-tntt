@@ -546,6 +546,7 @@ function pageMembers() {
   return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Đoàn sinh</h1><p class="muted">' + activeCount + ' đoàn sinh đang sinh hoạt.</p></div></section>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Danh sách đoàn sinh</h2><p class="muted">Mã đoàn sinh ổn định dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
     (canManage() ? '<form id="member-import-form" class="inline-form"><input name="workbook" type="file" accept=".xlsx,.xls,.csv" required><button class="button secondary" type="submit">Nhập Excel hàng loạt</button></form><p class="hint-inline">Cột mẫu: name, dob, class_name, branch, parent_name, phone, gender, progression_level, id (không bắt buộc).</p>' : '') +
+    (canManage() ? '<form id="member-photo-import-form" class="inline-form"><input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><button class="button secondary" type="submit">Cập nhật ảnh hàng loạt</button></form><p class="hint-inline">Đặt tên ảnh trùng mã đoàn sinh, ví dụ MA_DOAN_SINH.jpg.</p>' : '') +
     '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên, mã, lớp…" value="' + escapeHtml(state.search) + '">' +
     '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></div>' +
     '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
@@ -1003,6 +1004,30 @@ async function importMembersFromExcel(form) {
   notify('Đã nhập/cập nhật '+saved+' hồ sơ đoàn sinh từ tệp.', 'success');
 }
 
+
+async function importMemberPhotos(form) {
+  if (!canManage()) throw new Error('Chỉ ADMIN mới được cập nhật ảnh hàng loạt.');
+  const files = Array.from(new FormData(form).getAll('photos')).filter(file => file && file.size);
+  if (!files.length) throw new Error('Chọn ít nhất một ảnh.');
+  let updated=0, unmatched=0;
+  for (const file of files) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Chỉ nhận ảnh JPG, PNG hoặc WEBP.');
+    if (file.size > 5*1024*1024) throw new Error('Mỗi ảnh tối đa 5 MB: '+file.name);
+    const id=file.name.replace(/\.[^.]+$/,'').trim();
+    const member=state.members.find(item=>String(item.id).toLowerCase()===id.toLowerCase());
+    if(!member){unmatched++;continue;}
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=state.unit.id+'/members/'+member.id+'/'+Date.now()+'-'+updated+'.'+ext;
+    const upload=await state.client.storage.from('tntt-private').upload(path,file,{upsert:false,contentType:file.type});
+    if(upload.error) throw upload.error;
+    const next={...member,photo_path:path};
+    await requireResult(state.client.rpc('upsert_member',{p_unit_id:state.unit.id,p_member:next}));
+    updated++;
+  }
+  await loadData(); render();
+  notify('Đã cập nhật '+updated+' ảnh đoàn sinh.'+(unmatched?' Bỏ qua '+unmatched+' ảnh không khớp mã đoàn sinh.':''),'success');
+}
+
 async function saveLogo(form) {
   if (!canManage()) throw new Error('Chỉ ADMIN mới được cập nhật logo.');
   const file = new FormData(form).get('logo');
@@ -1208,6 +1233,7 @@ async function handleSubmit(event) {
   try {
     if (form.id === 'login-form') await signInClassManager(form);
     else if (form.id === 'member-import-form') await importMembersFromExcel(form);
+    else if (form.id === 'member-photo-import-form') await importMemberPhotos(form);
     else if (form.id === 'admin-password-form') await saveAdminPassword(form);
     else if (form.id === 'member-form') await saveMember(form);
     else if (form.id === 'settings-form') await saveSettings(form);
