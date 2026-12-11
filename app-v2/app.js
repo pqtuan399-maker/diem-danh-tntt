@@ -174,34 +174,35 @@ async function loadData() {
   if (!state.client || !state.unit) return;
   const unitId = state.unit.id;
   const yearStart = String(Number(state.month.slice(0, 4)) - 1) + '-01-01';
-  const monthStart = state.month + '-01';
-
-  const requests = [
-    state.client.from('members').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    state.client.from('attendance').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('attendance_day', { ascending: false }),
-    state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    state.client.from('unit_settings').select('settings').eq('unit_id', unitId).maybeSingle()
-  ];
-
+  const requests = {
+    members: state.client.from('members').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    attendance: state.client.from('attendance').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('attendance_day', { ascending: false }),
+    classes: state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    branches: state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    settings: state.client.from('unit_settings').select('settings').eq('unit_id', unitId).maybeSingle()
+  };
   if (state.unitPermission.role !== 'PHỤ HUYNH') {
-    requests.push(state.client.from('attendance_logs').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('recorded_at', { ascending: false }).limit(1000));
+    requests.logs = state.client.from('attendance_logs').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('recorded_at', { ascending: false }).limit(1000);
+  }
+  if (canManage()) {
+    requests.staff = state.client.from('staff_permissions').select('*').eq('unit_id', unitId).order('role').order('email');
   }
 
-  const results = await Promise.all(requests);
-  for (const result of results) {
+  const entries = Object.entries(requests);
+  const values = await Promise.all(entries.map(async ([key, query]) => {
+    const result = await query;
     if (result.error) throw result.error;
-  }
-
-  state.members = results[0].data || [];
-  state.attendance = results[1].data || [];
-  state.classes = results[2].data || [];
-  state.branches = results[3].data || [];
-  state.settings = results[4].data?.settings || {};
-  state.logs = results[5]?.data || [];
-  state.month = state.month || monthStart.slice(0, 7);
+    return [key, result.data];
+  }));
+  const data = Object.fromEntries(values);
+  state.members = data.members || [];
+  state.attendance = data.attendance || [];
+  state.classes = data.classes || [];
+  state.branches = data.branches || [];
+  state.settings = data.settings?.settings || {};
+  state.logs = data.logs || [];
+  state.staffPermissions = data.staff || [];
 }
-
 function pageTitle() {
   const titles = {
     dashboard: 'Tổng quan',
@@ -390,7 +391,17 @@ function pageAdmin() {
   if (!canManage()) return '<section class="panel"><h2>Không có quyền truy cập</h2></section>';
   const ownerOnly = isOwnerAdmin();
   const controls = attendanceControls();
-  return '<section class="page-intro"><div><p class="eyebrow">THIẾT LẬP HỆ THỐNG</p><h1>Quản trị xứ đoàn</h1><p class="muted">Quản lý quyền truy cập và phương thức điểm danh.</p></div></section>' +
+  const staffRows = state.staffPermissions.map((staff) =>
+    '<tr><td><b>' + text(staff.email) + '</b><small>' + text(staff.user_id) + '</small></td>' +
+    '<td>' + roleLabel(staff.role) + '</td><td>' + text(staff.class_name) + '</td>' +
+    '<td><span class="pill ' + (staff.active ? 'success' : 'neutral') + '">' + (staff.active ? 'Đang hoạt động' : 'Đã khóa') + '</span></td>' +
+    '<td>' + (ownerOnly && staff.email.toLowerCase() !== OWNER_EMAIL ? '<button class="button text-button ' + (staff.active ? 'danger-text' : '') + '" data-action="toggle-staff" data-id="' + escapeHtml(staff.user_id) + '" data-active="' + (!staff.active) + '">' + (staff.active ? 'Thu hồi quyền' : 'Khôi phục quyền') + '</button>' : '—') + '</td></tr>'
+  ).join('');
+  const catalogRows = (rows, type) => rows.map((item) =>
+    '<tr><td>' + text(item.name) + '</td><td>' + item.sort_order + '</td><td>' +
+    '<button class="button text-button danger-text" data-action="delete-catalog" data-type="' + type + '" data-id="' + escapeHtml(item.id) + '">Xóa</button></td></tr>'
+  ).join('');
+  return '<section class="page-intro"><div><p class="eyebrow">THIẾT LẬP HỆ THỐNG</p><h1>Quản trị xứ đoàn</h1><p class="muted">Quản lý quyền truy cập, lớp, ngành và phương thức điểm danh.</p></div></section>' +
     '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Quyền điểm danh</h2><p class="muted">Bật hoặc tắt phương thức sử dụng trong xứ đoàn.</p></div></div>' +
     '<form id="settings-form" class="stack-form"><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
     '<label class="switch-row"><span><b>Đọc QR từ hình ảnh</b><small>Cho phép tải ảnh QR để giải mã.</small></span><input type="checkbox" name="qrImageEnabled" ' + (controls.qrImageEnabled ? 'checked' : '') + '></label>' +
@@ -402,10 +413,24 @@ function pageAdmin() {
       state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '">' + text(item.name) + '</option>').join('') +
       '</select></label><button class="button primary" type="submit">Cấp quyền</button></form>'
       : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được cấp hoặc thay đổi quyền người dùng.</p>') +
-    '</section></div><section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
+    '</section></div>' +
+    '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Danh sách lớp</h2><p class="muted">Quản lý nhóm lớp của xứ đoàn.</p></div></div>' +
+    (ownerOnly ? '<form id="class-form" class="inline-form"><input name="name" placeholder="Tên lớp mới" required><button class="button secondary" type="submit">Thêm lớp</button></form>' : '') +
+    '<div class="table-wrap"><table><thead><tr><th>Lớp</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
+    (catalogRows(state.classes, 'classes') || '<tr><td colspan="3" class="empty-cell">Chưa có lớp.</td></tr>') +
+    '</tbody></table></div></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách ngành</h2><p class="muted">Quản lý các ngành sinh hoạt.</p></div></div>' +
+    (ownerOnly ? '<form id="branch-form" class="inline-form"><input name="name" placeholder="Tên ngành mới" required><button class="button secondary" type="submit">Thêm ngành</button></form>' : '') +
+    '<div class="table-wrap"><table><thead><tr><th>Ngành</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
+    (catalogRows(state.branches, 'branches') || '<tr><td colspan="3" class="empty-cell">Chưa có ngành.</td></tr>') +
+    '</tbody></table></div></section></div>' +
+    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Quản lý tài khoản được cấp quyền</h2><p class="muted">Chỉ chủ sở hữu mới có thể cấp hoặc thu hồi quyền.</p></div></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Tài khoản Google</th><th>Vai trò</th><th>Phạm vi lớp</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
+      (staffRows || '<tr><td colspan="5" class="empty-cell">Chưa có tài khoản được cấp quyền.</td></tr>') +
+      '</tbody></table></div></section>' : '') +
+    '<section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
     '<ul class="rule-list"><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_EMAIL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
 }
-
 function memberModal() {
   if (state.modal !== 'member') return '';
   const member = state.editingMember || {};
@@ -641,6 +666,43 @@ async function saveStaff(form) {
   form.reset();
 }
 
+async function saveCatalog(form, catalog) {
+  const data = new FormData(form);
+  const name = String(data.get('name') || '').trim();
+  if (!name) throw new Error('Vui lòng nhập tên danh mục.');
+  await requireResult(state.client.rpc('upsert_catalog_item', {
+    p_unit_id: state.unit.id,
+    p_catalog: catalog,
+    p_name: name,
+    p_sort_order: catalog === 'classes' ? state.classes.length + 1 : state.branches.length + 1
+  }));
+  await loadData();
+  render();
+  notify(catalog === 'classes' ? 'Đã thêm lớp.' : 'Đã thêm ngành.', 'success');
+}
+
+async function deleteCatalog(catalog, id) {
+  await requireResult(state.client.rpc('delete_catalog_item', {
+    p_unit_id: state.unit.id,
+    p_catalog: catalog,
+    p_id: id
+  }));
+  await loadData();
+  render();
+  notify('Đã xóa danh mục.', 'success');
+}
+
+async function toggleStaffPermission(userId, active) {
+  await requireResult(state.client.rpc('set_staff_permission_active', {
+    p_unit_id: state.unit.id,
+    p_user_id: userId,
+    p_active: active
+  }));
+  await loadData();
+  render();
+  notify(active ? 'Đã khôi phục quyền truy cập.' : 'Đã thu hồi quyền truy cập.', 'success');
+}
+
 async function exportWorkbook() {
   if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được xuất dữ liệu.');
   const payload = await requireResult(state.client.rpc('export_unit_data', { p_unit_id: state.unit.id }));
@@ -732,6 +794,16 @@ async function handleClick(event) {
       state.modal = 'member';
       render();
     }
+    else if (action === 'toggle-staff') {
+      if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được quản lý tài khoản.');
+      const active = button.dataset.active === 'true';
+      if (window.confirm(active ? 'Khôi phục quyền tài khoản này?' : 'Thu hồi quyền truy cập tài khoản này?')) await toggleStaffPermission(button.dataset.id, active);
+    }
+    else if (action === 'delete-catalog') {
+      if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được sửa danh mục.');
+      const catalog = button.dataset.type;
+      if (window.confirm('Xóa mục danh mục này? Nếu đang có thành viên sử dụng, hệ thống sẽ từ chối.')) await deleteCatalog(catalog, button.dataset.id);
+    }
     else if (action === 'toggle-member') {
       const active = button.dataset.active === 'true';
       if (window.confirm(active ? 'Khôi phục thành viên này?' : 'Ngừng sinh hoạt thành viên này?')) {
@@ -761,6 +833,8 @@ async function handleSubmit(event) {
     if (form.id === 'member-form') await saveMember(form);
     else if (form.id === 'settings-form') await saveSettings(form);
     else if (form.id === 'staff-form') await saveStaff(form);
+    else if (form.id === 'class-form') await saveCatalog(form, 'classes');
+    else if (form.id === 'branch-form') await saveCatalog(form, 'branches');
   } catch (error) {
     notify(supabaseError(error), 'error');
   } finally {
