@@ -875,15 +875,25 @@ async function handleChange(event) {
 
 function bindRealtime() {
   if (state.realtime) state.client.removeChannel(state.realtime);
-  state.realtime = state.client.channel('attendance-unit-' + state.unit.id)
-    .on('postgres_changes', {
-      event: '*', schema: 'public', table: 'attendance', filter: 'unit_id=eq.' + state.unit.id
+  let channel = state.client.channel('attendance-unit-' + state.unit.id);
+  const tables = ['members', 'classes', 'branches', 'staff_permissions', 'unit_settings', 'attendance', 'attendance_logs'];
+  for (const table of tables) {
+    channel = channel.on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table,
+      filter: 'unit_id=eq.' + state.unit.id
     }, async () => {
-      try { await loadData(); render(); } catch (error) { notify(supabaseError(error), 'error'); }
-    })
-    .subscribe();
+      try {
+        await loadData();
+        render();
+      } catch (error) {
+        notify(supabaseError(error), 'error');
+      }
+    });
+  }
+  state.realtime = channel.subscribe();
 }
-
 async function start() {
   if (!CFG.url || !CFG.anonKey || !CFG.unitId) {
     showFatal('Chưa cấu hình kết nối Supabase', 'Ứng dụng đã có mã nguồn nhưng cần Project URL, publishable/anon key và Unit UUID để kết nối cơ sở dữ liệu.');
