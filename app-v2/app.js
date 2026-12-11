@@ -35,6 +35,7 @@ const state = {
   view: 'dashboard',
   day: dateInVietnam(),
   month: dateInVietnam().slice(0, 7),
+  calendarMode: 'month',
   search: '',
   classFilter: 'ALL',
   editingMember: null,
@@ -222,7 +223,7 @@ async function resolveUser() {
     root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
       '<img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true"> <p class="eyebrow">TÀI KHOẢN CHƯA ĐƯỢC CẤP QUYỀN</p>' +
       '<h1>Không thể vào xứ đoàn</h1><p class="muted">' + escapeHtml(supabaseError(error)) + '</p>' +
-      '<p class="muted">Đăng nhập bằng đúng tài khoản GitHub @pqtuan399-maker đã được cấp quyền.</p>' +
+      '<p class="muted">Tên đăng nhập hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được cấp quyền. Vui lòng liên hệ Quản trị viên.</p>' +
       '<button class="button secondary" data-action="logout">Đăng xuất</button></section></main>';
   }
 }
@@ -292,6 +293,7 @@ async function loadData() {
 function pageTitle() {
   const titles = {
     dashboard: 'Tổng quan',
+    calendar: 'Lịch phụng vụ',
     attendance: 'Điểm danh',
     members: 'Đoàn sinh',
     reports: 'Báo cáo tháng',
@@ -305,6 +307,7 @@ function pageTitle() {
 function navItems() {
   const items = [
     ['dashboard', '◫', 'Tổng quan'],
+    ['calendar', '▦', 'Lịch phụng vụ'],
     ['attendance', '▦', 'Điểm danh'],
     ['members', '♙', 'Đoàn sinh'],
     ['organization', '⌘', 'Cơ cấu Xứ đoàn'],
@@ -449,6 +452,36 @@ function memberRows(list, attendanceSet, canMark) {
       '<td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td>' +
       '<td class="actions-cell">' + action + '</td></tr>';
   }).join('');
+}
+
+function pageCalendar() {
+  const [year, month] = state.month.split('-').map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7;
+  const labels = ['T2','T3','T4','T5','T6','T7','CN'];
+  const monthNames = ['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
+  const mode = state.calendarMode || 'month';
+  const cells = [];
+  for (let i=0;i<offset;i++) cells.push('<span class="calendar-empty"></span>');
+  for (let d=1;d<=count;d++) {
+    const iso=year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const selected=iso===state.day, today=iso===dateInVietnam();
+    const n=state.attendance.filter(row=>row.attendance_day===iso).length;
+    cells.push('<button class="calendar-day '+(selected?'selected ':'')+(today?'today':'')+'" data-calendar-day="'+iso+'"><b>'+d+'</b>'+(n?'<small>'+n+' lượt</small>':'')+'</button>');
+  }
+  const grid='<div class="calendar-grid">'+labels.map(x=>'<span class="calendar-weekday">'+x+'</span>').join('')+cells.join('')+'</div>';
+  const weekStart=(()=>{const d=new Date(state.day+'T00:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d;})();
+  const week=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return '<button class="calendar-day '+(iso===state.day?'selected':'')+'" data-calendar-day="'+iso+'"><b>'+d.getDate()+'</b><small>'+labels[i]+'</small></button>';}).join('');
+  const yearGrid=monthNames.map((n,i)=>'<button class="calendar-month-card" data-action="calendar-pick-month" data-month="'+year+'-'+String(i+1).padStart(2,'0')+'"><b>'+n+'</b><small>'+year+'</small></button>').join('');
+  const detail='<div class="calendar-selected-day"><span>'+new Date(state.day+'T00:00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span><strong>'+state.day+'</strong><p>Ngày được chọn để liên kết với điểm danh.</p></div>';
+  const body=mode==='year'?'<div class="calendar-year-grid">'+yearGrid+'</div>':mode==='week'?'<div class="calendar-week-grid">'+week+'</div>':mode==='day'?detail:grid;
+  return '<section class="page-intro"><div><p class="eyebrow">PHỤNG VỤ TỔNG GIÁO PHẬN HÀ NỘI</p><h1>Lịch phụng vụ</h1><p class="muted">Lịch thu nhỏ theo ngày, tuần, tháng và năm. Chọn ngày để mở điểm danh đúng ngày đó.</p></div><button class="button secondary" data-action="calendar-today">Hôm nay</button></section>'+
+    '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="icon-button" data-action="calendar-prev">‹</button><div><h2>'+monthNames[month-1]+' '+year+'</h2><p class="muted">Ngày đang chọn: '+state.day+'</p></div><button class="icon-button" data-action="calendar-next">›</button></div>'+
+    '<div class="calendar-modes">'+[['day','Ngày'],['week','Tuần'],['month','Tháng'],['year','Năm']].map(([k,v])=>'<button class="button '+(mode===k?'primary':'secondary')+'" data-action="calendar-mode" data-mode="'+k+'">'+v+'</button>').join('')+'</div>'+
+    (mode==='year'?'<div class="calendar-year-grid">'+yearGrid+'</div>':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
+    body+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
+    '<section class="panel calendar-source"><p class="eyebrow">NGUỒN LỊCH CHÍNH THỨC</p><h2>Lịch Công giáo 2026–2027 · Tổng Giáo phận Hà Nội</h2><p class="muted">Tên lễ, bậc lễ, màu phụng vụ và bài đọc được đối chiếu theo lịch do Tổng Giáo phận Hà Nội công bố. Mở nguồn chính thức để xem chi tiết từng ngày.</p><a class="button secondary" href="https://www.tonggiaophanhanoi.org/lich-cong-giao-2026-2027/" target="_blank" rel="noopener noreferrer">Mở lịch TGP Hà Nội ↗</a></section>';
 }
 
 function pageAttendance() {
@@ -629,21 +662,18 @@ function cameraModal() {
 
 function renderLogin() {
   root.innerHTML = '<main class="login-page"><section class="login-card"><img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true">' +
-    '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Quản lý sinh hoạt Xứ đoàn</h1><p class="muted login-subtitle">Hiệp nhất trong Thánh Thể · Lớn lên trong Lời Chúa · Phục vụ trong yêu thương</p>' +
-    '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_GITHUB_LABEL + '</p>' +
-    '<button class="button github-button" data-action="login"><span class="github-mark">GH</span> ADMIN đăng nhập bằng GitHub</button></section>' +
-    '<div class="login-divider"><span>PHỤ TRÁCH LỚP</span></div>' +
-    '<form id="staff-login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tên đăng nhập được ADMIN cấp" required></label>' +
-    '<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng" required></label>' +
-    '<button class="button primary" type="submit">Đăng nhập phụ trách lớp</button></form>' +
-    '<div class="login-note">Người phụ trách lớp không cần Gmail hoặc GitHub. Tên đăng nhập và mật khẩu do ADMIN cấp.</div>' +
-    '<div class="login-note">Dữ liệu được quản lý tập trung trong cơ sở dữ liệu của xứ đoàn.</div></section></main>';
+    '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>ĐIỂM DANH THIẾU NHI THÁNH THỂ</h1>' +
+    '<form id="login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nhập tên đăng nhập" required></label>' +
+    '<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required></label>' +
+    '<button class="button primary" type="submit">Đăng nhập</button></form>' +
+    '<div class="login-note">Tài khoản truy cập do Quản trị viên cấp.</div></section></main>';
 }
 
 function render() {
   if (!state.session || !state.context || !state.unit) return renderLogin();
   let content = '';
   if (state.view === 'dashboard') content = pageDashboard();
+  else if (state.view === 'calendar') content = pageCalendar();
   else if (state.view === 'attendance') content = pageAttendance();
   else if (state.view === 'members') content = pageMembers();
   else if (state.view === 'organization') content = pageOrganization();
@@ -1001,9 +1031,16 @@ async function printAllQr() {
 }
 
 async function handleClick(event) {
-  const button = event.target.closest('[data-action], [data-view]');
+  const button = event.target.closest('[data-action], [data-view], [data-calendar-day]');
   if (!button) {
     if (event.target.classList?.contains('modal-backdrop')) { stopScanner(false); state.modal = ''; render(); }
+    return;
+  }
+  if (button.dataset.calendarDay) {
+    state.day = button.dataset.calendarDay;
+    state.month = state.day.slice(0, 7);
+    state.view = 'calendar';
+    loadData().then(render).catch((error) => notify(supabaseError(error), 'error'));
     return;
   }
   if (button.dataset.view) {
@@ -1015,7 +1052,17 @@ async function handleClick(event) {
   }
   const action = button.dataset.action;
   try {
-    if (action === 'login') await signIn();
+    if (action === 'calendar-prev' || action === 'calendar-next') {
+      const [year, month] = state.month.split('-').map(Number);
+      const shift = action === 'calendar-prev' ? -1 : 1;
+      state.month = new Date(Date.UTC(year, month - 1 + shift, 1)).toISOString().slice(0, 7);
+      render();
+    }
+    else if (action === 'calendar-mode') { state.calendarMode = button.dataset.mode; render(); }
+    else if (action === 'calendar-pick-month') { state.month = button.dataset.month; state.calendarMode = 'month'; render(); }
+    else if (action === 'calendar-today') { state.day = dateInVietnam(); state.month = state.day.slice(0,7); render(); }
+    else if (action === 'use-calendar-day') { state.view = 'attendance'; render(); }
+    else if (action === 'login') await signIn();
     else if (action === 'toggle-theme') toggleTheme();
     else if (action === 'logout') await signOut();
     else if (action === 'mobile-menu') $('#app').classList.toggle('menu-open');
@@ -1083,7 +1130,7 @@ async function handleSubmit(event) {
   const submit = $('button[type="submit"]', form);
   if (submit) submit.disabled = true;
   try {
-    if (form.id === 'staff-login-form') await signInClassManager(form);
+    if (form.id === 'login-form') await signInClassManager(form);
     else if (form.id === 'member-form') await saveMember(form);
     else if (form.id === 'settings-form') await saveSettings(form);
     else if (form.id === 'staff-form') await saveStaff(form);
@@ -1100,7 +1147,8 @@ async function handleSubmit(event) {
 async function handleChange(event) {
   const target = event.target;
   try {
-    if (target.id === 'attendance-day' || target.id === 'dashboard-day') {
+    if (target.id === 'calendar-month') { state.month = target.value; render(); }
+    else if (target.id === 'attendance-day' || target.id === 'dashboard-day') {
       state.day = target.value;
       state.month = target.value.slice(0, 7);
       await loadData();
