@@ -399,7 +399,7 @@ function pageAdmin() {
   ).join('');
   const catalogRows = (rows, type) => rows.map((item) =>
     '<tr><td>' + text(item.name) + '</td><td>' + item.sort_order + '</td><td>' +
-    '<button class="button text-button danger-text" data-action="delete-catalog" data-type="' + type + '" data-id="' + escapeHtml(item.id) + '">Xóa</button></td></tr>'
+    (ownerOnly ? '<button class="button text-button danger-text" data-action="delete-catalog" data-type="' + type + '" data-id="' + escapeHtml(item.id) + '">Xóa</button>' : '—') + '</td></tr>'
   ).join('');
   return '<section class="page-intro"><div><p class="eyebrow">THIẾT LẬP HỆ THỐNG</p><h1>Quản trị xứ đoàn</h1><p class="muted">Quản lý quyền truy cập, lớp, ngành và phương thức điểm danh.</p></div></section>' +
     '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Quyền điểm danh</h2><p class="muted">Bật hoặc tắt phương thức sử dụng trong xứ đoàn.</p></div></div>' +
