@@ -16,7 +16,7 @@
 ## Thiết lập lần đầu
 
 1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`; không tạo thêm project.
-2. Sáu file SQL trong `../supabase/migrations/` được lưu trên GitHub. Sau khi thêm Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc trước, rồi chạy workflow **Actions → Apply Supabase PostgreSQL migrations**. Hướng dẫn ở `../supabase/README.md`.
+2. Sáu file SQL trong `../supabase/migrations/` được lưu trên GitHub. Thêm Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc trước; sau khi xác nhận an toàn, chạy lần đầu workflow **Actions → Deploy Supabase SQL migrations** và nhập `APPLY`. Workflow dùng Supabase CLI, preview trước rồi áp dụng và ghi lịch sử migration. Các file SQL mới đẩy lên `main` về sau sẽ tự triển khai. Hướng dẫn ở `../supabase/README.md`.
 3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541` và cấp ADMIN cho `pqtuan399@gmail.com` khi tài khoản Auth xuất hiện. Migration thứ sáu thêm đăng nhập username/password cho phụ trách lớp và giữ duy nhất tài khoản chủ sở hữu ở vai trò ADMIN.
 4. Chỉ ADMIN `pqtuan399@gmail.com` đăng nhập bằng Google OAuth. Cần OAuth Client ID và Client Secret do Google Cloud Console cấp; chỉ nhập Client Secret trong Supabase Dashboard → Authentication → Providers → Google. Không đưa secret vào GitHub hoặc `config.js`.
 5. Người phụ trách lớp không cần Gmail. ADMIN tạo username, mật khẩu ban đầu và lớp được giao trong trang Quản trị. Tài khoản nội bộ được tạo bởi Edge Function `manage-class-manager`; password được Supabase Auth lưu dưới dạng hash.
@@ -45,7 +45,7 @@ GitHub Actions kiểm tra cú pháp JavaScript và Edge Function, chạy cả s�
 ## Trạng thái triển khai
 
 Mã nguồn đã có trong repository. Các bước còn lại trước khi vận hành thực tế:
-- Thêm GitHub Repository Secret `SUPABASE_DB_URL` rồi chủ động chạy workflow migration trên project Supabase hiện có.
+- Thêm GitHub Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc và xác nhận an toàn trước lần migration đầu tiên. Các migration mới sau đó được GitHub Actions tự triển khai khi đẩy lên `main`.
 - Hoàn tất Google OAuth và URL chuyển hướng bằng OAuth credentials do Google cấp.
 - Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 - Chuyển dữ liệu lịch sử từ hệ thống cũ, đối chiếu số lượng và mã QR.
