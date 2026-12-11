@@ -34,24 +34,24 @@ begin
             insert into public.classes(unit_id, name, sort_order)
             values (p_unit_id, v_name, coalesce(p_sort_order, 0))
             on conflict (unit_id, name) do update set sort_order = excluded.sort_order
-            returning pg_catalog.to_jsonb(classes.*) into v_result;
+            returning pg_catalog.to_jsonb(classes) into v_result;
         else
             update public.classes
             set name = v_name, sort_order = coalesce(p_sort_order, 0)
             where unit_id = p_unit_id and id = p_id
-            returning pg_catalog.to_jsonb(classes.*) into v_result;
+            returning pg_catalog.to_jsonb(classes) into v_result;
         end if;
     elsif p_catalog = 'branches' then
         if p_id is null then
             insert into public.branches(unit_id, name, sort_order)
             values (p_unit_id, v_name, coalesce(p_sort_order, 0))
             on conflict (unit_id, name) do update set sort_order = excluded.sort_order
-            returning pg_catalog.to_jsonb(branches.*) into v_result;
+            returning pg_catalog.to_jsonb(branches) into v_result;
         else
             update public.branches
             set name = v_name, sort_order = coalesce(p_sort_order, 0)
             where unit_id = p_unit_id and id = p_id
-            returning pg_catalog.to_jsonb(branches.*) into v_result;
+            returning pg_catalog.to_jsonb(branches) into v_result;
         end if;
     else
         raise exception 'Catalog must be classes or branches' using errcode = '22023';
