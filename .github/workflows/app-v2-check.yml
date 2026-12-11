@@ -47,6 +47,12 @@ jobs:
       - name: Check JavaScript syntax
         working-directory: app-v2
         run: npm run check
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Edge Function types
+        run: deno check supabase/functions/manage-class-manager/index.ts
       - name: Check required app files
         run: |
           test -s app-v2/index.html
@@ -57,6 +63,9 @@ jobs:
           test -s supabase/migrations/202612110003_app_api_and_media.sql
           test -s supabase/migrations/202612110004_admin_catalog_and_staff.sql
           test -s supabase/migrations/202612110005_seed_unit_and_owner.sql
+          test -s supabase/migrations/202612110006_username_password_class_managers.sql
+          test -s supabase/functions/manage-class-manager/index.ts
+          test -s supabase/config.toml
           test -s supabase/tests/security_smoke.sql
       - name: Prepare minimal Supabase-compatible test schemas
         run: |
