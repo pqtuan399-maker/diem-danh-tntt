@@ -170,3 +170,9 @@ td small{display:block;color:#96a1af;font-size:9px;margin-top:4px}
 .photo-field{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;font-size:11px;color:#66758a;font-weight:700}
 .photo-preview{width:94px;height:94px;border:1px solid var(--line);border-radius:12px;object-fit:cover}
 .admin-logo-preview{width:88px;height:88px;object-fit:contain;border:1px solid var(--line);border-radius:14px;padding:7px;background:#fff}
+
+.member-line{display:flex;align-items:center;gap:9px;min-width:180px}
+.member-avatar,.avatar-fallback{width:34px;height:34px;border-radius:50%;flex:none}
+.member-avatar{object-fit:cover;border:1px solid var(--line)}
+.avatar-fallback{display:grid;place-items:center;background:#eaf0f7;color:#315273;font-weight:800;font-size:12px}
+.member-line b{margin:0}
