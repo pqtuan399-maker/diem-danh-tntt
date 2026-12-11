@@ -105,7 +105,7 @@ function showFatal(title, detail) {
     '<h1>' + escapeHtml(title) + '</h1><p class="muted">' + escapeHtml(detail) + '</p>' +
     '<div class="setup-help"><b>Thông tin kết nối nằm trong app-v2/config.js.</b>' +
     '<p>Điền Supabase Project URL, publishable/anon key và UUID của xứ đoàn. Không điền service_role key.</p>' +
-    '<a href="https://github.com/pqtuan399-maker/diem-danh-tntt/tree/feature/supabase-postgres-foundation/app-v2">Mở mã nguồn thiết lập</a></div>' +
+    '<a href="https://github.com/pqtuan399-maker/diem-danh-tntt/edit/main/app-v2/config.js" target="_blank" rel="noopener noreferrer">Mở file app-v2/config.js để thiết lập</a><p><a href="https://github.com/pqtuan399-maker/diem-danh-tntt/blob/main/app-v2/README.md" target="_blank" rel="noopener noreferrer">Xem hướng dẫn kết nối Supabase</a></p></div>' +
     '</section></main>';
 }
 
