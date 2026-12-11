@@ -147,6 +147,7 @@ input:focus,select:focus{border-color:#7897bc;box-shadow:0 0 0 3px rgba(68,119,1
 .branch-card-bottom strong{font-size:19px;color:var(--text-strong)}
 .branch-card-bottom span{font-size:8px;color:var(--muted);line-height:1.35}
 .branch-card-meta{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:8px;color:var(--muted)}
+.branch-card-meta{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:8px;color:var(--muted)}
 .sheep{--branch-color:#d58ca4;--branch-soft:#faedf2;--branch-ink:#9f5470}
 .junior{--branch-color:#65a77b;--branch-soft:#edf7ef;--branch-ink:#3b7850}
 .youth{--branch-color:#699bd0;--branch-soft:#edf4fc;--branch-ink:#416f9f}
@@ -216,7 +217,12 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
 .org-count{font-size:13px;font-weight:850;color:var(--text-strong);background:var(--surface-soft);border-radius:9px;padding:6px 8px}
 .org-motto{font-size:9px;font-weight:850;color:var(--branch-ink);letter-spacing:.12em;margin:14px 0 7px}
 .org-branch-card .muted{font-size:10px;min-height:52px;margin:0}
-.org-branch-foot{display:flex;justify-content:space-between;gap:5px;margin-top:13px;padding-top:10px;border-top:1px solid var(--line);font-size:8px;color:var(--muted)}
+.org-ranks{display:flex;gap:5px;margin-top:13px}
+.org-ranks span{flex:1;text-align:center;padding:6px 3px;border-radius:7px;background:var(--branch-soft);color:var(--branch-ink);font-size:8px;font-weight:850;letter-spacing:.04em}
+.org-branch-foot{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:8px;color:var(--muted)}
+.bylaw-source-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;border-left:3px solid var(--gold)}
+.bylaw-source-panel>div{min-width:0}
+.bylaw-source-panel .muted{margin:0;max-width:780px}
 .org-hierarchy-panel{padding:21px}
 .hierarchy-flow{display:flex;flex-direction:column;align-items:center;max-width:760px;margin:8px auto 20px}
 .hierarchy-node{width:min(100%,540px);border:1px solid var(--line);border-radius:12px;padding:13px 16px;text-align:center;background:var(--surface-soft);display:flex;flex-direction:column;gap:3px}
