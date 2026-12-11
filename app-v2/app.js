@@ -500,7 +500,7 @@ function pageCalendar() {
   return '<section class="page-intro"><div><p class="eyebrow">PHỤNG VỤ TỔNG GIÁO PHẬN HÀ NỘI</p><h1>Lịch phụng vụ</h1><p class="muted">Lịch thu nhỏ theo ngày, tuần, tháng và năm. Chọn ngày để mở điểm danh đúng ngày đó.</p></div><button class="button secondary" data-action="calendar-today">Hôm nay</button></section>'+
     '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="icon-button" data-action="calendar-prev">‹</button><div><h2>'+monthNames[month-1]+' '+year+'</h2><p class="muted">Ngày đang chọn: '+state.day+'</p></div><button class="icon-button" data-action="calendar-next">›</button></div>'+
     '<div class="calendar-modes">'+[['day','Ngày'],['week','Tuần'],['month','Tháng'],['year','Năm']].map(([k,v])=>'<button class="button '+(mode===k?'primary':'secondary')+'" data-action="calendar-mode" data-mode="'+k+'">'+v+'</button>').join('')+'</div>'+
-    (mode==='year'?'':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
+    (mode==='year'?'<label class="calendar-month-select">Chọn năm <input id="calendar-year" type="number" min="2020" max="2100" value="'+year+'"></label>':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
     body+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
     '<section class="panel calendar-source"><p class="eyebrow">NGUỒN LỊCH CHÍNH THỨC</p><h2>Lịch Công giáo 2026–2027 · Tổng Giáo phận Hà Nội</h2><p class="muted">Lịch tháng và ngày đang được dùng để chọn ngày điểm danh. Phần chi tiết tên lễ, bậc lễ, màu phụng vụ và bài đọc sẽ được đồng bộ từ từng trang tháng chính thức ở bước tiếp theo.</p><a class="button secondary" href="https://www.tonggiaophanhanoi.org/lich-cong-giao-2026-2027/" target="_blank" rel="noopener noreferrer">Mở lịch TGP Hà Nội ↗</a></section>';
 }
@@ -1262,6 +1262,7 @@ async function handleChange(event) {
   const target = event.target;
   try {
     if (target.id === 'calendar-month') { state.month = target.value; render(); }
+    else if (target.id === 'calendar-year') { const m=state.month.slice(5,7); state.month=String(Math.max(2020,Math.min(2100,Number(target.value)||2026)))+'-'+m; render(); }
     else if (target.id === 'attendance-day' || target.id === 'dashboard-day') {
       state.day = target.value;
       state.month = target.value.slice(0, 7);
