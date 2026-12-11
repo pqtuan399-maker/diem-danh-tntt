@@ -46,7 +46,7 @@ GitHub Actions kiểm tra cú pháp JavaScript và Edge Function, chạy cả b�
 
 Mã nguồn đã có trong repository. Các bước còn lại trước khi vận hành thực tế:
 - Thêm GitHub Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc và xác nhận an toàn trước lần migration đầu tiên. Các migration mới sau đó được GitHub Actions tự triển khai khi đẩy lên `main`.
-- Hoàn tất GitHub OAuth và URL chuyển hướng bằng OAuth credentials do Google cấp.
+- Hoàn tất GitHub OAuth bằng Client ID/Secret của GitHub OAuth App; OAuth redirect cố định về GitHub Pages.
 - Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 - Chuyển dữ liệu lịch sử từ hệ thống cũ, đối chiếu số lượng và mã QR.
 
