@@ -296,7 +296,7 @@ async function loadData() {
 function pageTitle() {
   const titles = {
     dashboard: 'Tổng quan',
-    calendar: 'Lịch phụng vụ',
+    calendar: 'Lịch sinh hoạt',
     attendance: 'Điểm danh',
     members: 'Đoàn sinh',
     reports: 'Báo cáo tháng',
@@ -310,7 +310,7 @@ function pageTitle() {
 function navItems() {
   const items = [
     ['dashboard', '◫', 'Tổng quan'],
-    ['calendar', '▦', 'Lịch phụng vụ'],
+    ['calendar', '▦', 'Lịch sinh hoạt'],
     ['attendance', '▦', 'Điểm danh'],
     ['members', '♙', 'Đoàn sinh'],
     ['organization', '⌘', 'Cơ cấu Xứ đoàn'],
@@ -521,7 +521,7 @@ function pageCalendar() {
   const yearGrid=monthNames.map((n,i)=>'<button class="calendar-month-card" data-action="calendar-pick-month" data-month="'+year+'-'+String(i+1).padStart(2,'0')+'"><b>'+n+'</b><small>'+year+'</small></button>').join('');
   const detail='<div class="calendar-selected-day"><span>'+new Date(state.day+'T00:00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span><strong>'+state.day+'</strong><p>Ngày được chọn để liên kết với điểm danh.</p></div>';
   const liturgicalDetail=selectedLiturgical
-    ? '<section class="liturgical-detail"><div class="liturgical-detail-head"><div><p class="eyebrow">LỊCH PHỤNG VỤ TGP HÀ NỘI</p><h3>'+text(selectedLiturgical.liturgical_title,'Ngày phụng vụ')+'</h3></div><span class="liturgical-color-tag">'+text(selectedLiturgical.liturgical_color,'Chưa ghi màu')+'</span></div>' +
+    ? '<section class="liturgical-detail"><div class="liturgical-detail-head"><div><p class="eyebrow">THÔNG TIN PHỤNG VỤ THAM KHẢO</p><h3>'+text(selectedLiturgical.liturgical_title,'Ngày phụng vụ')+'</h3></div><span class="liturgical-color-tag">'+text(selectedLiturgical.liturgical_color,'Chưa ghi màu')+'</span></div>' +
       (selectedLiturgical.liturgical_rank?'<p><b>Bậc lễ:</b> '+text(selectedLiturgical.liturgical_rank)+'</p>':'')+
       (selectedLiturgical.readings?'<p><b>Bài đọc:</b> '+text(selectedLiturgical.readings)+'</p>':'')+
       (selectedLiturgical.notes?'<details><summary>Ghi chú phụng vụ và mục vụ</summary><p class="liturgical-notes">'+escapeHtml(selectedLiturgical.notes).replace(/\n/g,'<br>')+'</p></details>':'')+
@@ -529,12 +529,12 @@ function pageCalendar() {
     : '<section class="liturgical-detail empty"><b>Chưa có dữ liệu phụng vụ cho ngày này.</b><p>Ngày này chưa nằm trong phần lịch đã được TGP Hà Nội công bố hoặc chưa đồng bộ.</p></section>';
   const body=mode==='year'?'<div class="calendar-year-grid">'+yearGrid+'</div>':mode==='week'?'<div class="calendar-week-grid">'+week+'</div>':mode==='day'?detail:grid;
   const syncButton=canManage()?'<button class="button secondary" data-action="sync-liturgical-calendar">Đồng bộ dữ liệu lịch TGP</button>':'';
-  return '<section class="page-intro"><div><p class="eyebrow">PHỤNG VỤ TỔNG GIÁO PHẬN HÀ NỘI</p><h1>Lịch phụng vụ</h1><p class="muted">Lịch thu nhỏ theo ngày, tuần, tháng và năm; dữ liệu ngày lễ, bậc lễ, màu phụng vụ và bài đọc được lưu ngay trong ứng dụng.</p></div><div class="toolbar-actions"><button class="button secondary" data-action="calendar-today">Hôm nay</button>'+syncButton+'</div></section>'+
+  return '<section class="page-intro"><div><p class="eyebrow">LỊCH SINH HOẠT XỨ ĐOÀN</p><h1>Lịch sinh hoạt</h1><p class="muted">Chọn ngày để xem lịch sinh hoạt và mở nhanh điểm danh. Thông tin phụng vụ chỉ hiển thị bổ trợ khi có dữ liệu.</p></div><div class="toolbar-actions"><button class="button secondary" data-action="calendar-today">Hôm nay</button>'+syncButton+'</div></section>'+
     '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="icon-button" data-action="calendar-prev">‹</button><div><h2>'+monthNames[month-1]+' '+year+'</h2><p class="muted">Ngày đang chọn: '+state.day+'</p></div><button class="icon-button" data-action="calendar-next">›</button></div>'+
     '<div class="calendar-modes">'+[['day','Ngày'],['week','Tuần'],['month','Tháng'],['year','Năm']].map(([k,v])=>'<button class="button '+(mode===k?'primary':'secondary')+'" data-action="calendar-mode" data-mode="'+k+'">'+v+'</button>').join('')+'</div>'+
     (mode==='year'?'<label class="calendar-month-select">Chọn năm <input id="calendar-year" type="number" min="2020" max="2100" value="'+year+'"></label>':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
     body+liturgicalDetail+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
-    '<section class="panel calendar-source"><p class="eyebrow">DỮ LIỆU ĐÃ LƯU TRONG ỨNG DỤNG</p><h2>Lịch phụng vụ Tổng Giáo phận Hà Nội 2026–2027</h2><p class="muted">Lịch được đồng bộ từ các trang tháng chính thức và lưu trong cơ sở dữ liệu của ứng dụng; không cần mở trang nguồn để xem thông tin từng ngày. Ngày chưa được công bố sẽ để trống, không tự suy đoán.</p></section>';
+    '<section class="panel calendar-source"><p class="muted">Lịch ngày được dùng chung với chức năng điểm danh. Thông tin phụng vụ là dữ liệu tham khảo, không thay thế lịch sinh hoạt do Xứ đoàn thông báo.</p></section>';
 }
 
 function pageAttendance() {
