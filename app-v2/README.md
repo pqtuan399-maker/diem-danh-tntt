@@ -16,8 +16,8 @@
 ## Thiết lập lần đầu
 
 1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`; không tạo thêm project.
-2. Bảy file SQL trong `../supabase/migrations/` được lưu trên GitHub. Thêm Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc trước; sau khi xác nhận an toàn, chạy lần đầu workflow **Actions → Deploy Supabase SQL migrations** và nhập `APPLY`. Workflow dùng Supabase CLI, preview trước rồi áp dụng và ghi lịch sử migration. Các file SQL mới đẩy lên `main` về sau sẽ tự triển khai. Hướng dẫn ở `../supabase/README.md`.
-3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541`; migration thứ sáu bổ sung username/password cho phụ trách lớp; migration thứ bảy chuyển quyền chủ sở hữu sang GitHub ID `337215555` và chỉ cấp ADMIN sau khi tài khoản GitHub đã đăng nhập.
+2. Tám file SQL trong `../supabase/migrations/` được lưu trên GitHub. Thêm Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc trước; sau khi xác nhận an toàn, chạy lần đầu workflow **Actions → Deploy Supabase SQL migrations** và nhập `APPLY`. Workflow dùng Supabase CLI, preview trước rồi áp dụng và ghi lịch sử migration. Các file SQL mới đẩy lên `main` về sau sẽ tự triển khai. Hướng dẫn ở `../supabase/README.md`.
+3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541`; migration thứ sáu bổ sung username/password cho phụ trách lớp; migration thứ bảy chuyển quyền chủ sở hữu sang GitHub ID `337215555` và chỉ cấp ADMIN sau khi tài khoản GitHub đã đăng nhập; migration thứ tám tạo 5 Ngành theo Nội quy.
 4. Chỉ GitHub `@pqtuan399-maker` (ID `337215555`) đăng nhập bằng GitHub OAuth để giữ quyền ADMIN. Tạo một **GitHub OAuth App** tại GitHub Developer Settings, sau đó nhập Client ID và Client Secret trong Supabase Dashboard → Authentication → Sign In / Providers → GitHub. Không lưu Client Secret trong GitHub repository hoặc `config.js`.
 5. Người phụ trách lớp không cần Gmail. ADMIN tạo username, mật khẩu ban đầu và lớp được giao trong trang Quản trị. Tài khoản nội bộ được tạo bởi Edge Function `manage-class-manager`; password được Supabase Auth lưu dưới dạng hash.
 6. Kiểm tra Email/Password provider trong Supabase Auth đang bật (thông thường đã bật mặc định). Không cần mở đăng ký công khai: tài khoản phụ trách lớp chỉ được tạo qua Edge Function sau khi ADMIN xác thực.
@@ -29,7 +29,8 @@
 ## Chức năng hiện có
 
 - Đăng nhập GitHub qua Supabase Auth và xác định vai trò từ PostgreSQL.
-- Dashboard và bộ lọc ngày điểm danh.
+- Dashboard theo dõi hiện diện và 5 Ngành TNTT.
+- Trang Cơ cấu Xứ đoàn tham chiếu độ tuổi, khẩu hiệu và hệ thống Đội – Chi đoàn – Phân đoàn – Ngành – Xứ đoàn theo Nội quy.
 - Điểm danh bằng QR camera, ảnh QR hoặc nhập thủ công.
 - Ngăn điểm danh trùng ở tầng cơ sở dữ liệu; ADMIN có thể hoàn tác và lưu nhật ký.
 - Quản lý hồ sơ thành viên, ảnh hồ sơ, trạng thái hoạt động và mã QR.
@@ -40,7 +41,7 @@
 
 ## Kiểm thử
 
-GitHub Actions kiểm tra cú pháp JavaScript và Edge Function, chạy cả bảy migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
+GitHub Actions kiểm tra cú pháp JavaScript và Edge Function, chạy cả tám migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
 
 ## Trạng thái triển khai
 
