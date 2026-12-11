@@ -85,7 +85,7 @@ begin
 
     insert into public.members (
         unit_id, id, name, dob, class_name, branch, parent_name, phone,
-        ht_level, ht_branch, active, extra
+        ht_level, ht_branch, active, photo_path, extra
     )
     values (
         p_unit_id,
@@ -99,6 +99,7 @@ begin
         nullif(p_member ->> 'ht_level', '')::integer,
         nullif(pg_catalog.btrim(p_member ->> 'ht_branch'), ''),
         coalesce((p_member ->> 'active')::boolean, true),
+        nullif(pg_catalog.btrim(p_member ->> 'photo_path'), ''),
         coalesce(p_member -> 'extra', '{}'::jsonb)
     )
     on conflict (unit_id, id) do update set
@@ -111,6 +112,7 @@ begin
         ht_level = excluded.ht_level,
         ht_branch = excluded.ht_branch,
         active = excluded.active,
+        photo_path = excluded.photo_path,
         extra = excluded.extra
     returning * into v_member;
 
