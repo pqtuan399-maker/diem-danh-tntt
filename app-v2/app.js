@@ -464,7 +464,7 @@ function pageAdmin() {
     '<form id="settings-form" class="stack-form"><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
     '<label class="switch-row"><span><b>Đọc QR từ hình ảnh</b><small>Cho phép tải ảnh QR để giải mã.</small></span><input type="checkbox" name="qrImageEnabled" ' + (controls.qrImageEnabled ? 'checked' : '') + '></label>' +
     '<button class="button primary" type="submit">Lưu cấu hình</button></form></section>' +
-    '<section class="panel"><div class="panel-heading"><div><h2>Cấp tài khoản phụ trách lớp</h2><p class="muted">Không cần Gmail. Bạn tự đặt tên đăng nhập và mật khẩu cho từng người.</p></div></div>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Cấp tài khoản phụ trách lớp</h2><p class="muted">Không cần Gmail hoặc GitHub. Bạn tự đặt tên đăng nhập và mật khẩu cho từng người.</p></div></div>' +
     (ownerOnly ? '<form id="staff-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}" placeholder="vi-du: phutrach-usi" autocomplete="off" required></label>' +
       '<label>Mật khẩu ban đầu<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Tối thiểu 12 ký tự" required></label>' +
       '<label>Lớp phụ trách<select name="class_name" required><option value="">Chọn lớp được giao</option>' +
@@ -524,12 +524,12 @@ function renderLogin() {
   root.innerHTML = '<main class="login-page"><section class="login-card"><div class="brand-mark">TNTT</div>' +
     '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Điểm danh Thiếu Nhi Thánh Thể</h1>' +
     '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_GITHUB_LABEL + '</p>' +
-    '<button class="button google-button" data-action="login"><span class="google-g">G</span> ADMIN đăng nhập bằng GitHub</button></section>' +
+    '<button class="button github-button" data-action="login"><span class="github-mark">GH</span> ADMIN đăng nhập bằng GitHub</button></section>' +
     '<div class="login-divider"><span>PHỤ TRÁCH LỚP</span></div>' +
     '<form id="staff-login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tên đăng nhập được ADMIN cấp" required></label>' +
     '<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng" required></label>' +
     '<button class="button primary" type="submit">Đăng nhập phụ trách lớp</button></form>' +
-    '<div class="login-note">Người phụ trách lớp không cần tài khoản Gmail. Tên đăng nhập và mật khẩu do ADMIN cấp.</div>' +
+    '<div class="login-note">Người phụ trách lớp không cần Gmail hoặc GitHub. Tên đăng nhập và mật khẩu do ADMIN cấp.</div>' +
     '<div class="login-note">Dữ liệu được quản lý tập trung trong cơ sở dữ liệu của xứ đoàn.</div></section></main>';
 }
 
