@@ -5,7 +5,8 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 
 const CFG = window.TNTT_SUPABASE_CONFIG || {};
 const root = document.getElementById('app');
-const OWNER_EMAIL = 'pqtuan399@gmail.com';
+const OWNER_GITHUB_LOGIN = 'pqtuan399-maker';
+const OWNER_GITHUB_LABEL = '@' + OWNER_GITHUB_LOGIN;
 const STAFF_LOGIN_DOMAIN = 'staff.dyhymhhfsgzwglhacqng.supabase.co';
 const APP_NAME = 'ĐIỂM DANH THIẾU NHI THÁNH THỂ';
 const $ = (selector, parent = document) => parent.querySelector(selector);
@@ -55,7 +56,7 @@ function text(value, fallback = '—') {
 }
 
 function isOwnerAdmin() {
-  return String(state.context?.email || '').toLowerCase() === OWNER_EMAIL &&
+  return state.context?.is_owner === true &&
     state.unitPermission?.role === 'ADMIN';
 }
 
@@ -127,8 +128,8 @@ async function requireResult(promise) {
 async function signIn() {
   const redirectTo = CFG.redirectTo || window.location.href.split('#')[0];
   const { error } = await state.client.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo }
+    provider: 'github',
+    options: { redirectTo, scopes: 'read:user' }
   });
   if (error) throw error;
 }
@@ -167,6 +168,9 @@ async function resolveUser() {
   }
 
   try {
+    if (state.session.user?.app_metadata?.provider === 'github') {
+      await requireResult(state.client.rpc('claim_github_owner'));
+    }
     const context = await requireResult(state.client.rpc('get_my_context'));
     state.context = context;
     const units = context.units || [];
@@ -182,7 +186,7 @@ async function resolveUser() {
     root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
       '<div class="brand-mark">TNTT</div><p class="eyebrow">TÀI KHOẢN CHƯA ĐƯỢC CẤP QUYỀN</p>' +
       '<h1>Không thể vào xứ đoàn</h1><p class="muted">' + escapeHtml(supabaseError(error)) + '</p>' +
-      '<p class="muted">Đăng nhập bằng đúng tài khoản Google đã được ADMIN cấp quyền.</p>' +
+      '<p class="muted">Đăng nhập bằng đúng tài khoản GitHub @pqtuan399-maker đã được cấp quyền.</p>' +
       '<button class="button secondary" data-action="logout">Đăng xuất</button></section></main>';
   }
 }
@@ -438,7 +442,7 @@ function pageAdmin() {
   const ownerOnly = isOwnerAdmin();
   const controls = attendanceControls();
   const staffRows = state.staffPermissions.map((staff) => {
-    const isOwner = String(staff.email || '').toLowerCase() === OWNER_EMAIL;
+    const isOwner = isOwnerAdmin() && staff.user_id === state.context?.user_id;
     const loginName = staff.username || staff.email;
     const actions = ownerOnly && !isOwner
       ? (staff.role === 'PHỤ TRÁCH LỚP'
@@ -446,7 +450,7 @@ function pageAdmin() {
         : '') +
         '<button class="button text-button ' + (staff.active ? 'danger-text' : '') + '" data-action="toggle-staff" data-id="' + escapeHtml(staff.user_id) + '" data-active="' + (!staff.active) + '">' + (staff.active ? 'Thu hồi quyền' : 'Khôi phục quyền') + '</button>'
       : '—';
-    return '<tr><td><b>' + text(loginName) + '</b><small>' + (staff.username ? 'Tài khoản nội bộ · không cần Gmail' : text(staff.email)) + '</small></td>' +
+    return '<tr><td><b>' + text(loginName) + '</b><small>' + (staff.username ? 'Tài khoản nội bộ · không cần tài khoản Google hoặc GitHub' : text(staff.email)) + '</small></td>' +
       '<td>' + roleLabel(staff.role) + '</td><td>' + text(staff.class_name) + '</td>' +
       '<td><span class="pill ' + (staff.active ? 'success' : 'neutral') + '">' + (staff.active ? 'Đang hoạt động' : 'Đã khóa') + '</span></td>' +
       '<td>' + actions + '</td></tr>';
@@ -466,7 +470,7 @@ function pageAdmin() {
       '<label>Lớp phụ trách<select name="class_name" required><option value="">Chọn lớp được giao</option>' +
       state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '">' + text(item.name) + '</option>').join('') +
       '</select></label><button class="button primary" type="submit">Tạo tài khoản và cấp quyền</button><p class="muted">Mật khẩu được lưu dưới dạng mã hóa bởi Supabase Auth; không lưu trong bảng thành viên hay nhật ký.</p></form>'
-      : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được tạo hoặc quản lý tài khoản phụ trách lớp.</p>') +
+      : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_GITHUB_LABEL + ' mới được tạo hoặc quản lý tài khoản phụ trách lớp.</p>') +
     '</section></div>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Logo xứ đoàn</h2><p class="muted">Ảnh logo được lưu trong kho riêng tư của Supabase.</p></div></div>' +
     '<form id="logo-form" class="inline-form"><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button secondary" type="submit">Cập nhật logo</button></form>' +
@@ -481,12 +485,12 @@ function pageAdmin() {
     '<div class="table-wrap"><table><thead><tr><th>Ngành</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
     (catalogRows(state.branches, 'branches') || '<tr><td colspan="3" class="empty-cell">Chưa có ngành.</td></tr>') +
     '</tbody></table></div></section></div>' +
-    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản được cấp quyền</h2><p class="muted">Chỉ có một ADMIN là ' + OWNER_EMAIL + '. Người phụ trách lớp dùng tên đăng nhập và mật khẩu do bạn cấp.</p></div></div>' +
+    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản được cấp quyền</h2><p class="muted">Chỉ có một ADMIN là ' + OWNER_GITHUB_LABEL + '. Người phụ trách lớp dùng tên đăng nhập và mật khẩu do bạn cấp.</p></div></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Lớp được giao</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
       (staffRows || '<tr><td colspan="5" class="empty-cell">Chưa có tài khoản được cấp quyền.</td></tr>') +
       '</tbody></table></div></section>' : '') +
     '<section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
-    '<ul class="rule-list"><li>Chỉ ' + OWNER_EMAIL + ' có quyền ADMIN.</li><li>Phụ trách lớp đăng nhập bằng tên đăng nhập và mật khẩu riêng, không cần Gmail.</li><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_EMAIL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
+    '<ul class="rule-list"><li>Chỉ ' + OWNER_GITHUB_LABEL + ' có quyền ADMIN.</li><li>Phụ trách lớp đăng nhập bằng tên đăng nhập và mật khẩu riêng, không cần tài khoản Google hoặc GitHub.</li><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_GITHUB_LABEL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
 }
 function memberModal() {
   if (state.modal !== 'member') return '';
@@ -519,8 +523,8 @@ function cameraModal() {
 function renderLogin() {
   root.innerHTML = '<main class="login-page"><section class="login-card"><div class="brand-mark">TNTT</div>' +
     '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Điểm danh Thiếu Nhi Thánh Thể</h1>' +
-    '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_EMAIL + '</p>' +
-    '<button class="button google-button" data-action="login"><span class="google-g">G</span> ADMIN đăng nhập bằng Google</button></section>' +
+    '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_GITHUB_LABEL + '</p>' +
+    '<button class="button google-button" data-action="login"><span class="google-g">G</span> ADMIN đăng nhập bằng GitHub</button></section>' +
     '<div class="login-divider"><span>PHỤ TRÁCH LỚP</span></div>' +
     '<form id="staff-login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tên đăng nhập được ADMIN cấp" required></label>' +
     '<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng" required></label>' +
