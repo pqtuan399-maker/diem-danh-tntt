@@ -303,7 +303,7 @@ function memberRows(list, attendanceSet, canMark) {
     if (canManage()) {
       action += ' <button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>';
     }
-    return '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td>' +
+    return '<tr><td><div class="member-line">' + (member.photo_url ? '<img src="' + escapeHtml(member.photo_url) + '" alt="" class="member-avatar">' : '<span class="avatar-fallback">' + escapeHtml(String(member.name || 'T').slice(0, 1).toUpperCase()) + '</span>') + '<div><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></div></div></td>' +
       '<td>' + text(member.class_name) + '</td><td>' + text(member.branch) + '</td>' +
       '<td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td>' +
       '<td class="actions-cell">' + action + '</td></tr>';
@@ -354,7 +354,7 @@ function pageMembers() {
     '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên, mã, lớp…" value="' + escapeHtml(state.search) + '">' +
     '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></div>' +
     '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
-    list.map((member) => '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td><td>' + text(member.class_name) +
+    list.map((member) => '<tr><td><div class="member-line">' + (member.photo_url ? '<img src="' + escapeHtml(member.photo_url) + '" alt="" class="member-avatar">' : '<span class="avatar-fallback">' + escapeHtml(String(member.name || 'T').slice(0, 1).toUpperCase()) + '</span>') + '<div><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></div></div></td><td>' + text(member.class_name) +
       '</td><td>' + text(member.branch) + '</td><td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td><td class="actions-cell">' +
       '<button class="button text-button" data-action="print-qr" data-id="' + escapeHtml(member.id) + '">In QR</button>' +
       (canManage() ? '<button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>' +
@@ -920,6 +920,8 @@ async function handleChange(event) {
 
 function bindRealtime() {
   if (state.realtime) state.client.removeChannel(state.realtime);
+  if (state.syncTimer) window.clearInterval(state.syncTimer);
+  if (state.refreshHandler) window.removeEventListener('focus', state.refreshHandler);
   let channel = state.client.channel('attendance-unit-' + state.unit.id);
   const tables = ['members', 'classes', 'branches', 'staff_permissions', 'unit_settings', 'attendance', 'attendance_logs'];
   for (const table of tables) {
@@ -938,6 +940,12 @@ function bindRealtime() {
     });
   }
   state.realtime = channel.subscribe();
+  state.refreshHandler = async () => {
+    if (!state.session || document.visibilityState !== 'visible') return;
+    try { await loadData(); render(); } catch (error) { notify(supabaseError(error), 'error'); }
+  };
+  window.addEventListener('focus', state.refreshHandler);
+  state.syncTimer = window.setInterval(state.refreshHandler, 45000);
 }
 async function start() {
   if (!CFG.url || !CFG.anonKey || !CFG.unitId) {
