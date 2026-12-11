@@ -134,6 +134,7 @@ async function signIn() {
 
 async function signOut() {
   stopScanner();
+  if (state.realtime) { await state.client.removeChannel(state.realtime); state.realtime = null; }
   await state.client.auth.signOut();
   state.session = null;
   state.context = null;
@@ -157,6 +158,7 @@ async function resolveUser() {
     if (!state.unitPermission) throw new Error('Tài khoản chưa được cấp quyền trong xứ đoàn.');
     state.unit = { id: state.unitPermission.unit_id, name: state.unitPermission.unit_name };
     await loadData();
+    bindRealtime();
     render();
   } catch (error) {
     state.context = null;
@@ -284,6 +286,7 @@ function memberRows(list, attendanceSet, canMark) {
     const present = attendanceSet.has(member.id);
     let action = '<span class="pill ' + (present ? 'success' : 'neutral') + '">' + (present ? 'Có mặt' : 'Chưa có mặt') + '</span>';
     if (canMark && !present) action = '<button class="button compact" data-action="mark-one" data-id="' + escapeHtml(member.id) + '">Ghi nhận có mặt</button>';
+    if (present && canManage()) action += ' <button class="button text-button danger-text" data-action="undo-one" data-id="' + escapeHtml(member.id) + '">Hủy</button>';
     if (canManage()) {
       action += ' <button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>';
     }
@@ -408,7 +411,7 @@ function memberModal() {
   const member = state.editingMember || {};
   const input = (label, name, value, type = 'text', required = false) =>
     '<label>' + label + '<input name="' + name + '" type="' + type + '" value="' + escapeHtml(value || '') + '" ' + (required ? 'required' : '') + '></label>';
-  return '<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">' +
+  return '<div class="modal-backdrop"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">' +
     '<div class="modal-heading"><div><p class="eyebrow">HỒ SƠ THÀNH VIÊN</p><h2 id="member-modal-title">' + (member.id ? 'Cập nhật thành viên' : 'Thêm thành viên mới') + '</h2></div>' +
     '<button class="icon-button" type="button" data-action="close-modal">×</button></div>' +
     '<form id="member-form" class="form-grid">' +
@@ -689,7 +692,10 @@ async function printAllQr() {
 
 async function handleClick(event) {
   const button = event.target.closest('[data-action], [data-view]');
-  if (!button) return;
+  if (!button) {
+    if (event.target.classList?.contains('modal-backdrop')) { stopScanner(false); state.modal = ''; render(); }
+    return;
+  }
   if (button.dataset.view) {
     state.view = button.dataset.view;
     state.modal = '';
@@ -709,6 +715,13 @@ async function handleClick(event) {
       render();
     }
     else if (action === 'mark-one') await markAttendance([button.dataset.id], 'MANUAL');
+    else if (action === 'undo-one') {
+      if (!canManage()) throw new Error('Chỉ ADMIN mới được hủy điểm danh.');
+      if (window.confirm('Hủy lượt điểm danh của thành viên này trong ngày đã chọn?')) {
+        await requireResult(state.client.rpc('undo_attendance', { p_unit_id: state.unit.id, p_member_id: button.dataset.id, p_day: state.day }));
+        await loadData(); render(); notify('Đã hủy điểm danh và ghi nhật ký điều chỉnh.', 'success');
+      }
+    }
     else if (action === 'new-member') {
       state.editingMember = null;
       state.modal = 'member';
@@ -807,6 +820,16 @@ async function start() {
   root.addEventListener('click', handleClick);
   root.addEventListener('submit', handleSubmit);
   root.addEventListener('change', handleChange);
+  root.addEventListener('input', (event) => {
+    if (event.target.id === 'member-search') {
+      state.search = event.target.value;
+      const cursor = event.target.selectionStart;
+      render();
+      const next = $('#member-search');
+      next?.focus();
+      next?.setSelectionRange(cursor, cursor);
+    }
+  });
   state.client.auth.onAuthStateChange((event, session) => {
     state.session = session;
     if (event === 'SIGNED_OUT') {
