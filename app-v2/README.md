@@ -15,13 +15,16 @@
 
 ## Thiết lập lần đầu
 
-1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`. Không tạo thêm project.
-2. Năm file trong `../supabase/migrations/` được lưu trên GitHub. Có thể chạy qua workflow thủ công **Actions → Apply Supabase PostgreSQL migrations** sau khi thêm GitHub Repository Secret `SUPABASE_DB_URL`. Hướng dẫn chi tiết ở `../supabase/README.md`.
-3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541`, tự cấp quyền ADMIN cho `pqtuan399@gmail.com` khi tài khoản xuất hiện trong Supabase Auth. Không cần tự tạo hoặc sao chép Unit UUID.
-4. Google OAuth chỉ dành cho ADMIN `pqtuan399@gmail.com`; cần OAuth Client ID và Client Secret do Google Cloud Console cấp. Người phụ trách lớp dùng username/mật khẩu nội bộ, không cần Gmail.
-5. Thêm URL ứng dụng `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/` vào Supabase Authentication → URL Configuration và khai báo callback URL theo địa chỉ Supabase hiển thị trong cấu hình Google provider.
+1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`; không tạo thêm project.
+2. Sáu file SQL trong `../supabase/migrations/` được lưu trên GitHub. Sau khi thêm Repository Secret `SUPABASE_DB_URL`, chạy audit chỉ đọc trước, rồi chạy workflow **Actions → Apply Supabase PostgreSQL migrations**. Hướng dẫn ở `../supabase/README.md`.
+3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541` và cấp ADMIN cho `pqtuan399@gmail.com` khi tài khoản Auth xuất hiện. Migration thứ sáu thêm đăng nhập username/password cho phụ trách lớp và giữ duy nhất tài khoản chủ sở hữu ở vai trò ADMIN.
+4. Chỉ ADMIN `pqtuan399@gmail.com` đăng nhập bằng Google OAuth. Cần OAuth Client ID và Client Secret do Google Cloud Console cấp; chỉ nhập Client Secret trong Supabase Dashboard → Authentication → Providers → Google. Không đưa secret vào GitHub hoặc `config.js`.
+5. Người phụ trách lớp không cần Gmail. ADMIN tạo username, mật khẩu ban đầu và lớp được giao trong trang Quản trị. Tài khoản nội bộ được tạo bởi Edge Function `manage-class-manager`; password được Supabase Auth lưu dưới dạng hash.
+6. Bật Email/Password provider trong Supabase Auth. Không cần mở đăng ký công khai: tài khoản phụ trách lớp chỉ được tạo qua Edge Function sau khi ADMIN xác thực.
+7. Thêm GitHub Repository Secret `SUPABASE_ACCESS_TOKEN`, rồi chạy workflow **Actions → Deploy class manager authentication function** để triển khai Edge Function lên project hiện có.
+8. Thêm URL ứng dụng `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/` vào Supabase Authentication → URL Configuration. Callback Google dùng đúng URL Supabase hiển thị trong phần Google provider.
 
-`config.js` đã chứa Project URL, publishable key và Unit UUID công khai. Tuyệt đối không đưa service_role/secret key, database password hoặc OAuth client secret vào file này.
+`config.js` đã có Project URL, publishable key và Unit UUID. Không đưa service_role/secret key, database password hoặc OAuth client secret vào file này.
 
 ## Chức năng hiện có
 
@@ -37,7 +40,7 @@
 
 ## Kiểm thử
 
-GitHub Actions kiểm tra cú pháp JavaScript, chạy cả năm migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
+GitHub Actions kiểm tra cú pháp JavaScript và Edge Function, chạy cả sáu migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
 
 ## Trạng thái triển khai
 
