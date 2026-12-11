@@ -502,7 +502,7 @@ function pageCalendar() {
     '<div class="calendar-modes">'+[['day','Ngày'],['week','Tuần'],['month','Tháng'],['year','Năm']].map(([k,v])=>'<button class="button '+(mode===k?'primary':'secondary')+'" data-action="calendar-mode" data-mode="'+k+'">'+v+'</button>').join('')+'</div>'+
     (mode==='year'?'':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
     body+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
-    '<section class="panel calendar-source"><p class="eyebrow">NGUỒN LỊCH CHÍNH THỨC</p><h2>Lịch Công giáo 2026–2027 · Tổng Giáo phận Hà Nội</h2><p class="muted">Tên lễ, bậc lễ, màu phụng vụ và bài đọc được đối chiếu theo lịch do Tổng Giáo phận Hà Nội công bố. Mở nguồn chính thức để xem chi tiết từng ngày.</p><a class="button secondary" href="https://www.tonggiaophanhanoi.org/lich-cong-giao-2026-2027/" target="_blank" rel="noopener noreferrer">Mở lịch TGP Hà Nội ↗</a></section>';
+    '<section class="panel calendar-source"><p class="eyebrow">NGUỒN LỊCH CHÍNH THỨC</p><h2>Lịch Công giáo 2026–2027 · Tổng Giáo phận Hà Nội</h2><p class="muted">Lịch tháng và ngày đang được dùng để chọn ngày điểm danh. Phần chi tiết tên lễ, bậc lễ, màu phụng vụ và bài đọc sẽ được đồng bộ từ từng trang tháng chính thức ở bước tiếp theo.</p><a class="button secondary" href="https://www.tonggiaophanhanoi.org/lich-cong-giao-2026-2027/" target="_blank" rel="noopener noreferrer">Mở lịch TGP Hà Nội ↗</a></section>';
 }
 
 function pageAttendance() {
