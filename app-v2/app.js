@@ -522,6 +522,7 @@ async function handleQrValue(value, method) {
 
 async function startScanner() {
   if (!canAttend()) return;
+  state.lastScan = '';
   state.modal = 'camera';
   render();
   const video = $('#qr-video');
@@ -556,6 +557,7 @@ function scanFrame() {
     if (code?.data && code.data !== state.lastScan) {
       state.lastScan = code.data;
       stopScanner(false);
+      state.modal = '';
       handleQrValue(code.data, 'QR_CAMERA').catch((error) => notify(supabaseError(error), 'error'));
       return;
     }
