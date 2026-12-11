@@ -165,3 +165,8 @@ td small{display:block;color:#96a1af;font-size:9px;margin-top:4px}
 }
 
 .inline-form{display:flex;gap:8px;margin:0 0 12px}.inline-form input{flex:1;min-width:0}.inline-form .button{flex:none}@media(max-width:440px){.inline-form{flex-direction:column}.inline-form .button{width:100%}}
+
+.brand-logo{width:42px;height:42px;border:1px solid var(--line);border-radius:13px;object-fit:contain;background:#fff;padding:3px;flex:none}
+.photo-field{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;font-size:11px;color:#66758a;font-weight:700}
+.photo-preview{width:94px;height:94px;border:1px solid var(--line);border-radius:12px;object-fit:cover}
+.admin-logo-preview{width:88px;height:88px;object-fit:contain;border:1px solid var(--line);border-radius:14px;padding:7px;background:#fff}
