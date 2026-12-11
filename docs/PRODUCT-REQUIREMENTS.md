@@ -17,8 +17,8 @@ Deliver a complete, production-usable, mobile-friendly Web App for attendance ma
 ## User roles and permissions
 
 ### Owner ADMIN
-- The only account allowed to export a complete XLSX data workbook is pqtuan399@gmail.com.
-- Export permission requires both the verified authenticated email and an active ADMIN permission for the selected unit.
+- The only account allowed to export a complete XLSX data workbook is the GitHub account @pqtuan399-maker (GitHub provider ID 337215555).
+- Export permission requires the verified GitHub provider identity (provider_id 337215555) and an active ADMIN permission for the selected unit.
 - This restriction is enforced in PostgreSQL, not only by hiding the frontend button.
 - The owner can manage members, classes, branches, staff permissions, unit configuration, attendance corrections, and reports.
 
@@ -77,7 +77,7 @@ Excel is output-only. The only planned Excel function in the new product is an o
 - Monthly reports match the underlying attendance rows.
 - Camera QR flow works on supported mobile browsers.
 - Photos, logo, QR cards and print preview work without public unrestricted storage.
-- Only pqtuan399@gmail.com with active ADMIN permission can call the full XLSX export RPC.
+- Only GitHub provider ID 337215555 with active ADMIN permission can call the full XLSX export RPC.
 - Other ADMIN accounts, class managers, parents, and owner accounts without active ADMIN permission are denied.
 - Exported workbook rows reconcile with the database snapshot.
 - Data migration is reconciled by counts and sampled records before cutover.
