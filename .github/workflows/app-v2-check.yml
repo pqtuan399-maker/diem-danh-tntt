@@ -1,0 +1,39 @@
+name: Validate TNTT Web App v2
+
+on:
+  pull_request:
+    paths:
+      - "app-v2/**"
+      - ".github/workflows/app-v2-check.yml"
+  push:
+    branches:
+      - "feature/supabase-postgres-foundation"
+    paths:
+      - "app-v2/**"
+      - ".github/workflows/app-v2-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        working-directory: app-v2
+        run: npm run check
+      - name: Check required app files
+        run: |
+          test -s app-v2/index.html
+          test -s app-v2/app.js
+          test -s app-v2/styles.css
+          test -s supabase/migrations/202612110001_initial_schema.sql
+          test -s supabase/migrations/202612110002_admin_only_excel_export.sql
+          test -s supabase/migrations/202612110003_app_api_and_media.sql
