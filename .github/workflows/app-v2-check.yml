@@ -53,6 +53,7 @@ jobs:
           test -s supabase/migrations/202612110002_admin_only_excel_export.sql
           test -s supabase/migrations/202612110003_app_api_and_media.sql
           test -s supabase/migrations/202612110004_admin_catalog_and_staff.sql
+          test -s supabase/tests/security_smoke.sql
 
 
       - name: Prepare minimal Supabase-compatible test schemas
