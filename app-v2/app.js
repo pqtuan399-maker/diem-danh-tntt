@@ -628,7 +628,7 @@ function cameraModal() {
 }
 
 function renderLogin() {
-  root.innerHTML = '<main class="login-page"><section class="login-card"><div class="brand-mark">TNTT</div>' +
+  root.innerHTML = '<main class="login-page"><section class="login-card"><img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true">' +
     '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Quản lý sinh hoạt Xứ đoàn</h1><p class="muted login-subtitle">Hiệp nhất trong Thánh Thể · Lớn lên trong Lời Chúa · Phục vụ trong yêu thương</p>' +
     '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_GITHUB_LABEL + '</p>' +
     '<button class="button github-button" data-action="login"><span class="github-mark">GH</span> ADMIN đăng nhập bằng GitHub</button></section>' +
