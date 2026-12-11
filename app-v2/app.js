@@ -761,7 +761,7 @@ async function resetClassManagerPassword(username) {
   if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được đặt lại mật khẩu.');
   const password = window.prompt('Nhập mật khẩu mới (tối thiểu 12 ký tự) cho ' + username + ':');
   if (password === null) return;
-  if (password.length < 12) throw new Error('Mật khẩu mới phải có ít nhất 12 ký tự.');
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72) throw new Error('Mật khẩu mới phải có ít nhất 12 ký tự và không quá 72 byte UTF-8.');
   const result = await state.client.functions.invoke('manage-class-manager', {
     body: {
       action: 'reset_password',
