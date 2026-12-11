@@ -388,6 +388,26 @@ function branchInitial(name) {
   return String(name || '').split(/\s+/).map((part) => part[0] || '').join('').slice(0, 2);
 }
 
+
+function scarfRulesPanel() {
+  const rows = [
+    ['Chiên Con','Hồng','Không viền','Đỏ','Đội trưởng / Đội phó: 1 viền đỏ'],
+    ['Ấu Nhi','Xanh lá mạ','Không viền','Vàng','Đội trưởng / Đội phó: 1 viền vàng'],
+    ['Thiếu Nhi','Xanh dương','Không viền','Vàng','Đội trưởng / Đội phó: 1 viền vàng'],
+    ['Nghĩa Sĩ','Vàng nghệ','Không viền','Đỏ','Đội trưởng / Đội phó: 1 viền đỏ'],
+    ['Hiệp Sĩ','Nâu đất','Không viền','Vàng','Đội trưởng / Đội phó: 1 viền vàng'],
+    ['Dự trưởng','Đỏ','Không viền','Vàng',''],
+    ['Huynh trưởng','Đỏ','1 viền vàng','Vàng','Khăn Huynh trưởng'],
+    ['Trợ tá','Đỏ','Viền xanh dương','Xanh dương',''],
+    ['Huấn luyện viên','Tím','Viền vàng; thêm xanh dương (cấp II), xanh mạ non (cấp III)','Vàng',''],
+    ['Trợ úy','Đỏ','Viền trắng','Trắng',''],
+    ['Tuyên úy','Trắng','Viền vàng','Vàng','']
+  ];
+  return '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 63 · NỘI QUY TNTT VIỆT NAM</p><h2>Quy chuẩn khăn quàng và Thánh Giá</h2><p class="muted">Màu khăn, màu Thánh Giá và viền khăn được ghi theo Nội quy; chức vụ đội trưởng/đội phó có quy định viền riêng.</p></div></div><div class="table-wrap"><table class="scarf-table"><thead><tr><th>Ngành / chức vụ</th><th>Màu khăn</th><th>Viền khăn</th><th>Thánh Giá</th><th>Ghi chú</th></tr></thead><tbody>'+
+    rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+(i===1||i===2||i===3?'<span class="scarf-chip '+String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'">'+v+'</span>':v)+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table></div><p class="hint-inline">Nguồn: Điều 63, Nội quy Thiếu Nhi Thánh Thể Việt Nam do TGP Hà Nội đăng tải.</p></section>';
+}
+
 function pageOrganization() {
   const total = state.members.filter((member) => member.active).length;
   const branchCards = BRANCH_PROFILES.map((profile) => {
@@ -415,7 +435,7 @@ function pageOrganization() {
     '<div class="hierarchy-node"><span class="hierarchy-kicker">ĐƠN VỊ CĂN BẢN</span><strong>ĐỘI</strong><small>Đội trưởng · Đội phó · Số đoàn sinh theo từng ngành</small></div><div class="hierarchy-link"></div>' +
     '<div class="hierarchy-node members"><span class="hierarchy-kicker">THÀNH VIÊN</span><strong>ĐOÀN SINH</strong><small>Hồ sơ cá nhân · Ngành · Ngày sinh · QR điểm danh</small></div></div>' +
     '<div class="notice org-note">Lưu ý: “Lớp quản lý” trong phần mềm hiện tại được giữ như một danh mục vận hành riêng. Không tự xem Lớp là Đội, Chi đoàn hay Phân đoàn. Việc khai báo danh sách các cấp tổ chức thực tế sẽ được thực hiện ở bước cấu hình cơ cấu dữ liệu.</div></section>' +
-    '<section class="panel bylaw-source-panel"><div><p class="eyebrow">TÀI LIỆU THAM CHIẾU</p><h2>Nội quy Thiếu Nhi Thánh Thể Việt Nam</h2><p class="muted">Tham chiếu Điều 1–4, 13–16, 19–29 và 66. Phần mềm quản lý dữ liệu và hỗ trợ vận hành; không thay thế Nội quy, Nghi thức hoặc thẩm quyền điều hành của Xứ đoàn.</p></div><a class="button secondary" href="https://thieunhithanhthevn.net/noi-quy-thieu-nhi-thanh-the-viet-nam" target="_blank" rel="noopener noreferrer">Đọc Nội quy chính thức ↗</a></section>' + '<section class="panel formation-panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 9–17</p><h2>Nếp sống và chương trình đào luyện</h2><p class="muted">Giao diện nhắc lại các trục sinh hoạt theo Nội quy; lịch sinh hoạt thực tế sẽ do Xứ đoàn cấu hình.</p></div></div>' +
+    scarfRulesPanel() + '<section class="panel bylaw-source-panel"><div><p class="eyebrow">TÀI LIỆU THAM CHIẾU</p><h2>Nội quy Thiếu Nhi Thánh Thể Việt Nam</h2><p class="muted">Tham chiếu Điều 1–4, 13–16, 19–29 và 66. Phần mềm quản lý dữ liệu và hỗ trợ vận hành; không thay thế Nội quy, Nghi thức hoặc thẩm quyền điều hành của Xứ đoàn.</p></div><a class="button secondary" href="https://thieunhithanhthevn.net/noi-quy-thieu-nhi-thanh-the-viet-nam" target="_blank" rel="noopener noreferrer">Đọc Nội quy chính thức ↗</a></section>' + '<section class="panel formation-panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 9–17</p><h2>Nếp sống và chương trình đào luyện</h2><p class="muted">Giao diện nhắc lại các trục sinh hoạt theo Nội quy; lịch sinh hoạt thực tế sẽ do Xứ đoàn cấu hình.</p></div></div>' +
     '<div class="formation-grid">' +
     '<article><span class="formation-icon">✦</span><b>Ngày Thánh Thể</b><p>Dâng ngày, dâng lễ, rước lễ, đọc Lời Chúa, lần chuỗi, viếng Chúa, hy sinh, bác ái và tông đồ.</p></article>' +
     '<article><span class="formation-icon">✚</span><b>Hoa thiêng</b><p>Kiểm điểm đời sống thiêng liêng hằng ngày cách chân thành và bền tâm.</p></article>' +
@@ -525,6 +545,7 @@ function pageMembers() {
     : '<span class="hint-inline">Chỉ xem danh sách trong phạm vi được cấp.</span>';
   return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Đoàn sinh</h1><p class="muted">' + activeCount + ' đoàn sinh đang sinh hoạt.</p></div></section>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Danh sách đoàn sinh</h2><p class="muted">Mã đoàn sinh ổn định dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
+    (canManage() ? '<form id="member-import-form" class="inline-form"><input name="workbook" type="file" accept=".xlsx,.xls,.csv" required><button class="button secondary" type="submit">Nhập Excel hàng loạt</button></form><p class="hint-inline">Cột mẫu: name, dob, class_name, branch, parent_name, phone, gender, progression_level, id (không bắt buộc).</p>' : '') +
     '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên, mã, lớp…" value="' + escapeHtml(state.search) + '">' +
     '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></div>' +
     '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
@@ -621,12 +642,14 @@ function pageAdmin() {
     '<div class="table-wrap"><table><thead><tr><th>Ngành</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
     (catalogRows(state.branches, 'branches') || '<tr><td colspan="3" class="empty-cell">Chưa có ngành.</td></tr>') +
     '</tbody></table></div></section></div>' +
-    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản được cấp quyền</h2><p class="muted">Chỉ có một ADMIN là ' + OWNER_GITHUB_LABEL + '. Người phụ trách lớp dùng tên đăng nhập và mật khẩu do bạn cấp.</p></div></div>' +
+    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản ADMIN</h2><p class="muted">Tên đăng nhập cố định: admin. Đặt mật khẩu riêng tại đây; màn hình đăng nhập bên ngoài chỉ yêu cầu tên đăng nhập và mật khẩu.</p></div></div>' +
+      '<form id="admin-password-form" class="stack-form"><label>Tên đăng nhập<input value="admin" readonly></label><label>Mật khẩu mới<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Ít nhất 12 ký tự" required></label><button class="button primary" type="submit">Lưu mật khẩu ADMIN</button></form></section>' +
+      '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản được cấp quyền</h2><p class="muted">Chỉ có một tài khoản ADMIN; người phụ trách lớp dùng tên đăng nhập và mật khẩu do bạn cấp.</p></div></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Lớp được giao</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
       (staffRows || '<tr><td colspan="5" class="empty-cell">Chưa có tài khoản được cấp quyền.</td></tr>') +
       '</tbody></table></div></section>' : '') +
     '<section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
-    '<ul class="rule-list"><li>Chỉ ' + OWNER_GITHUB_LABEL + ' có quyền ADMIN.</li><li>Phụ trách lớp đăng nhập bằng tên đăng nhập và mật khẩu riêng, không cần tài khoản Google hoặc GitHub.</li><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_GITHUB_LABEL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
+    '<ul class="rule-list"><li>Chỉ tài khoản ADMIN duy nhất do chủ sở hữu thiết lập mới có quyền quản trị.</li><li>Mọi tài khoản đăng nhập bằng tên đăng nhập và mật khẩu; không cần Google hoặc GitHub ở màn hình bên ngoài.</li><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_GITHUB_LABEL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
 }
 function memberModal() {
   if (state.modal !== 'member') return '';
@@ -927,6 +950,59 @@ async function resetClassManagerPassword(username) {
   notify('Đã đặt lại mật khẩu cho ' + username + '. Hãy gửi mật khẩu mới riêng cho người đó.', 'success');
 }
 
+
+async function saveAdminPassword(form) {
+  if (!isOwnerAdmin()) throw new Error('Chỉ ADMIN hiện tại mới được đặt mật khẩu ADMIN.');
+  const password = String(new FormData(form).get('password') || '');
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72) throw new Error('Mật khẩu phải có ít nhất 12 ký tự và không quá 72 byte UTF-8.');
+  const result = await state.client.functions.invoke('manage-class-manager', {
+    body: { action: 'set_admin_password', unit_id: state.unit.id, username: 'admin', password }
+  });
+  if (result.error) {
+    let message = result.error.message || 'Không thể cập nhật mật khẩu ADMIN.';
+    try { const payload = await result.error.context?.json?.(); if (payload?.error) message = payload.error; } catch {}
+    throw new Error(message);
+  }
+  await loadData(); render();
+  notify('Đã đặt mật khẩu cho tài khoản ADMIN. Tên đăng nhập: admin.', 'success');
+}
+
+async function importMembersFromExcel(form) {
+  if (!canManage()) throw new Error('Chỉ ADMIN mới được nhập danh sách hàng loạt.');
+  const file = new FormData(form).get('workbook');
+  if (!file || !file.size) throw new Error('Chọn tệp Excel hoặc CSV.');
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+  if (!rows.length) throw new Error('Tệp không có dòng dữ liệu.');
+  const aliases = { 'Họ tên':'name','Họ và tên':'name','Ngày sinh':'dob','Lớp':'class_name','Ngành':'branch','Phụ huynh':'parent_name','Điện thoại':'phone','Giới tính':'gender','Cấp':'progression_level','Mã':'id' };
+  let saved=0;
+  for (const row of rows) {
+    const item={};
+    for (const [key,value] of Object.entries(row)) item[aliases[String(key).trim()] || String(key).trim()] = value;
+    const name=String(item.name || item.full_name || item.ho_ten || '').trim();
+    if(!name) continue;
+    const rawDob=item.dob;
+    const dob=rawDob instanceof Date ? rawDob.toISOString().slice(0,10) : (String(rawDob || '').trim() || null);
+    const member={
+      id:String(item.id || '').trim() || newMemberId(), name, dob,
+      class_name:String(item.class_name || item.class || '').trim() || null,
+      branch:String(item.branch || '').trim() || null,
+      parent_name:String(item.parent_name || '').trim() || null,
+      phone:String(item.phone || '').trim() || null,
+      ht_level:item.ht_level ? Number(item.ht_level) : null,
+      ht_branch:String(item.ht_branch || '').trim() || null,
+      active:true, photo_path:null,
+      extra:{gender:String(item.gender || '').trim().toUpperCase() || null,progression_level:item.progression_level ? Number(item.progression_level) : null}
+    };
+    await requireResult(state.client.rpc('upsert_member',{p_unit_id:state.unit.id,p_member:member}));
+    saved++;
+  }
+  if(!saved) throw new Error('Không tìm thấy dòng có cột name hoặc Họ tên.');
+  await loadData(); render();
+  notify('Đã nhập/cập nhật '+saved+' hồ sơ đoàn sinh từ tệp.', 'success');
+}
+
 async function saveLogo(form) {
   if (!canManage()) throw new Error('Chỉ ADMIN mới được cập nhật logo.');
   const file = new FormData(form).get('logo');
@@ -1131,6 +1207,8 @@ async function handleSubmit(event) {
   if (submit) submit.disabled = true;
   try {
     if (form.id === 'login-form') await signInClassManager(form);
+    else if (form.id === 'member-import-form') await importMembersFromExcel(form);
+    else if (form.id === 'admin-password-form') await saveAdminPassword(form);
     else if (form.id === 'member-form') await saveMember(form);
     else if (form.id === 'settings-form') await saveSettings(form);
     else if (form.id === 'staff-form') await saveStaff(form);
