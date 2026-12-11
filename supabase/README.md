@@ -19,13 +19,13 @@ PostgreSQL trên Supabase là nguồn dữ liệu vận hành duy nhất của �
 
 ## Database migrations
 
-Có năm migration SQL, chạy theo thứ tự tên:
+Có sáu migration SQL, chạy theo thứ tự tên:
 
 1. `202612110001_initial_schema.sql` – bảng, quan hệ, RLS và điểm danh.
 2. `202612110002_admin_only_excel_export.sql` – quyền xuất dữ liệu dành riêng cho ADMIN chủ sở hữu.
 3. `202612110003_app_api_and_media.sql` – RPC, Storage riêng tư và Realtime.
 4. `202612110004_admin_catalog_and_staff.sql` – quản lý lớp, ngành và nhân sự.
-5. `202612110005_seed_unit_and_owner.sql` – tạo xứ đoàn Trình Xuyên với UUID cố định, cấp ADMIN tự động cho `pqtuan399@gmail.com` khi tài khoản Google xuất hiện trong Supabase Auth.
+5. `202612110005_seed_unit_and_owner.sql` – tạo xứ đoàn Trình Xuyên với UUID cố định, cấp ADMIN tự động cho `pqtuan399@gmail.com` khi tài khoản Google xuất hiện trong Supabase Auth.\n6. `202612110006_username_password_class_managers.sql` – thêm username, bắt buộc duy nhất một ADMIN đang hoạt động và chỉ email chủ sở hữu được giữ vai trò ADMIN; các ADMIN cũ khác bị hạ xuống PHỤ HUYNH và khóa, không bị xóa.
 
 Migration thứ năm có tính lặp an toàn: tạo đơn vị nếu chưa tồn tại; nếu slug `trinh-xuyen` đã thuộc một UUID khác thì dừng với lỗi để tránh gắn nhầm dữ liệu. Trigger chỉ cấp vai trò ADMIN cho đúng email đã chỉ định.
 
@@ -47,9 +47,22 @@ Sau đó chạy workflow trên nhánh `main` và nhập chính xác `APPLY` đ�
 
 Nếu chưa có Repository Secret `SUPABASE_DB_URL`, workflow sẽ dừng an toàn. Không thay thế secret này bằng publishable key.
 
+## Tài khoản ADMIN và phụ trách lớp
+
+- Chỉ `pqtuan399@gmail.com` đăng nhập bằng Google và được giữ quyền ADMIN.
+- Người phụ trách lớp không cần tài khoản Gmail cá nhân. ADMIN tự tạo tên đăng nhập, mật khẩu ban đầu và gán lớp trong trang Quản trị.
+- Để Supabase Auth hỗ trợ đăng nhập mật khẩu, hệ thống tạo một email kỹ thuật nội bộ dạng `<username>@staff.dyhymhhfsgzwglhacqng.supabase.co`. Đây không phải hộp thư Gmail và không dùng để nhận thư; người phụ trách chỉ nhập username và mật khẩu trên màn hình Web App.
+- Password được tạo bởi Auth Admin API ở Edge Function server-side; chỉ password hash do Supabase Auth quản lý, không ghi password thô vào PostgreSQL.
+- Chỉ Edge Function `manage-class-manager` được phép tạo tài khoản hoặc đặt lại mật khẩu. Function xác minh token đăng nhập và xác minh email ADMIN của chủ sở hữu tại server; browser không bao giờ nhận service_role key.
+- ADMIN có thể khóa/khôi phục tài khoản hoặc đặt lại mật khẩu. Tài khoản bị thu hồi quyền không thể gọi dữ liệu của xứ đoàn do RLS và RPC kiểm tra quyền ở database.
+
+Để triển khai Edge Function, cần thêm GitHub Repository Secret `SUPABASE_ACCESS_TOKEN` (Personal Access Token của Supabase) tại [GitHub Repository Secrets](https://github.com/pqtuan399-maker/diem-danh-tntt/settings/secrets/actions). Sau khi migration số 6 được áp dụng, chạy **Actions → Deploy class manager authentication function**. Workflow dùng Supabase CLI để triển khai riêng function `manage-class-manager`; runtime của Supabase giữ service key, không phải GitHub hay trình duyệt.
+
+Email/Password provider của Supabase Auth phải được bật để người phụ trách dùng password login. Không cần bật đăng ký công khai cho người dùng; tài khoản được tạo bởi Edge Function sau khi chủ sở hữu xác thực.
+
 ## Google OAuth
 
-Web App hiện sử dụng Google OAuth qua Supabase Auth. Việc bật provider cần OAuth Client ID và Client Secret được Google cấp trong Google Cloud Console. Client Secret chỉ nhập trong Supabase Dashboard → Authentication → Providers → Google; không đưa vào GitHub hoặc `config.js`.
+Chỉ ADMIN `pqtuan399@gmail.com` sử dụng Google OAuth. Việc bật provider cần OAuth Client ID và Client Secret được Google cấp trong Google Cloud Console. Người phụ trách lớp không dùng Google OAuth mà đăng nhập bằng username/mật khẩu riêng như phần trên. Client Secret chỉ nhập trong Supabase Dashboard → Authentication → Providers → Google; không đưa vào GitHub hoặc `config.js`.
 
 Địa chỉ callback của Supabase được hiển thị trong phần Google provider. URL ứng dụng cần được thêm vào Authentication → URL Configuration:
 
