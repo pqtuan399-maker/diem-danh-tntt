@@ -44,6 +44,22 @@ insert into public.staff_permissions (unit_id, user_id, email, username, role, c
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co', 'manager-us1', 'PHỤ TRÁCH LỚP', 'USI', true),
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'parent@gmail.com', null, 'PHỤ HUYNH', null, true);
 
+-- Only the designated owner may hold ADMIN. A class-manager account cannot promote itself.
+do $$
+begin
+  begin
+    update public.staff_permissions
+    set role = 'ADMIN'
+    where unit_id = '10000000-0000-0000-0000-000000000001'
+      and user_id = '20000000-0000-0000-0000-000000000002';
+    raise exception 'A class manager unexpectedly became ADMIN';
+  exception
+    when check_violation then
+      null;
+  end;
+end
+$$;
+
 set local role authenticated;
 
 -- Owner ADMIN: context, duplicate-safe mark, export and audited undo.
@@ -97,30 +113,20 @@ begin
 end
 $$;
 
--- Only the designated owner may hold ADMIN. A class-manager account cannot promote itself.
-do $$
-begin
-  begin
-    update public.staff_permissions
-    set role = 'ADMIN'
-    where unit_id = '10000000-0000-0000-0000-000000000001'
-      and user_id = '20000000-0000-0000-0000-000000000002';
-    raise exception 'A class manager unexpectedly became ADMIN';
-  exception
-    when check_violation then
-      null;
-  end;
-end
-$$;
-
 -- Class manager sees only their assigned class and cannot mark outside it.
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","email":"manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co","user_metadata":{"tntt_username":"manager-us1"}}', true);
 
-do $$
+do $
 declare
   v_count integer;
+  v_context jsonb;
 begin
+  v_context := public.get_my_context();
+  if v_context ->> 'username' <> 'manager-us1' then
+    raise exception 'The username/password account context did not return its username';
+  end if;
+
   select count(*) into v_count
   from public.members
   where unit_id = '10000000-0000-0000-0000-000000000001';
