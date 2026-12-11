@@ -1180,9 +1180,17 @@ async function handleClick(event) {
   const action = button.dataset.action;
   try {
     if (action === 'calendar-prev' || action === 'calendar-next') {
-      const [year, month] = state.month.split('-').map(Number);
-      const shift = action === 'calendar-prev' ? -1 : 1;
-      state.month = new Date(Date.UTC(year, month - 1 + shift, 1)).toISOString().slice(0, 7);
+      const direction = action === 'calendar-prev' ? -1 : 1;
+      if (state.calendarMode === 'day' || state.calendarMode === 'week') {
+        const selected = new Date(state.day + 'T00:00:00');
+        selected.setDate(selected.getDate() + direction * (state.calendarMode === 'week' ? 7 : 1));
+        state.day = [selected.getFullYear(),String(selected.getMonth()+1).padStart(2,'0'),String(selected.getDate()).padStart(2,'0')].join('-');
+        state.month = state.day.slice(0,7);
+      } else {
+        const [year, month] = state.month.split('-').map(Number);
+        const shift = direction * (state.calendarMode === 'year' ? 12 : 1);
+        state.month = new Date(Date.UTC(year, month - 1 + shift, 1)).toISOString().slice(0, 7);
+      }
       render();
     }
     else if (action === 'calendar-mode') { state.calendarMode = button.dataset.mode; render(); }
