@@ -43,3 +43,26 @@ To preview locally, serve this folder over HTTP (not file://), then open its ind
 ## Important limitations of this first source implementation
 
 The app requires a configured Supabase project and the three SQL migrations. It does not migrate legacy Google Sheets data automatically. The original Apps Script backend source and original React source were not in the repository snapshot, so historical data migration, visual parity, QR print-card parity, complete staff-management UI, private photo upload UI, and full end-to-end acceptance testing still need to be completed before production cutover.
+
+
+## Updated development scope
+
+The current v2 source includes:
+- Google sign-in through Supabase Auth.
+- PostgreSQL-backed role loading and RLS-scoped data reads.
+- Attendance by QR camera, QR image and manual action.
+- Duplicate-safe attendance RPC and admin undo with audit.
+- Member create/edit/deactivate.
+- Class and branch catalogs (designated owner ADMIN only).
+- Staff permission assignment and revocation (designated owner ADMIN only).
+- Monthly report and attendance log.
+- QR card printing.
+- XLSX export generated from the database and restricted to pqtuan399@gmail.com with active ADMIN permission.
+
+Still not production-ready:
+- No Supabase project has been connected to this repository yet.
+- No migration has been run against a live database.
+- No production data has been imported or reconciled.
+- Private member-photo/logo upload and full backup/recovery UI remain to be implemented.
+- The app is not deployed as the production root app; it is isolated under app-v2 to protect the current deployment.
+- All four SQL migrations and role flows still require live Supabase integration tests before cutover.
