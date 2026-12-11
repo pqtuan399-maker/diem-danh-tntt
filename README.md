@@ -14,16 +14,16 @@
 | GitHub Pages | Đã triển khai thành công |
 | Cấu hình URL và publishable key Supabase ở frontend | Đã điền |
 | Kiểm thử cú pháp và 6 migration trên PostgreSQL thử nghiệm | Đạt |
-| Kiểm tra kết nối database Supabase production | Chưa thực hiện được |
-| Áp dụng 6 migration vào Supabase production | Chưa chạy |
-| Google OAuth cho ADMIN | Chưa xác minh/cấu hình hoàn tất |
-| Edge Function tạo tài khoản phụ trách lớp | Chưa triển khai |
+| Kết nối database Supabase production | Đã kết nối và xác minh |
+| Áp dụng 7 migration vào Supabase production | Hoàn thành |
+| GitHub OAuth cho ADMIN | Chưa nhập Client ID/Secret GitHub |
+| Edge Function tạo tài khoản phụ trách lớp | ACTIVE · phiên bản 2 |
 
-**Lưu ý quan trọng:** Giao diện đã được xuất bản, nhưng backend production chưa hoàn tất. Vì vậy chưa thể xác nhận đăng nhập ADMIN hoặc thao tác ghi/đọc dữ liệu thật. Workflow audit gần nhất đã dừng an toàn vì GitHub chưa nhận được Repository Secret `SUPABASE_DB_URL`; chưa có migration production nào được chạy trong lần triển khai này.
+**Lưu ý quan trọng:** Backend Supabase production đã có 8 bảng nghiệp vụ, RLS, 7 migration và Edge Function quản lý tài khoản. Chưa có dữ liệu thành viên/lớp được nhập và chưa thể kiểm thử đăng nhập đầu-cuối cho đến khi tạo GitHub OAuth App và nhập Client ID/Secret vào Supabase.
 
 ## Quyền và tài khoản dự kiến
 
-- ADMIN duy nhất: `pqtuan399@gmail.com`, đăng nhập Google OAuth.
+- ADMIN duy nhất: GitHub `@pqtuan399-maker` (GitHub ID `337215555`), đăng nhập GitHub OAuth.
 - Phụ trách lớp: mỗi người có tên đăng nhập và mật khẩu riêng, không cần Gmail cá nhân.
 - ADMIN có thể tạo tài khoản phụ trách lớp, gán lớp, đặt lại mật khẩu và khóa/mở tài khoản.
 - Dữ liệu vận hành lưu trong PostgreSQL/Supabase. Excel chỉ là tệp xuất báo cáo, không phải cơ sở dữ liệu.
@@ -44,4 +44,4 @@
 
 ## Kiểm thử production
 
-Chỉ đánh dấu ứng dụng sẵn sàng vận hành sau khi hoàn tất kết nối Supabase, áp dụng migration có kiểm tra an toàn, cấu hình Google OAuth, triển khai Edge Function và kiểm thử đăng nhập/phân quyền/điểm danh trên project thật.
+Chỉ đánh dấu ứng dụng sẵn sàng vận hành sau khi hoàn tất kết nối Supabase, áp dụng migration có kiểm tra an toàn, cấu hình GitHub OAuth, triển khai Edge Function và kiểm thử đăng nhập/phân quyền/điểm danh trên project thật.
