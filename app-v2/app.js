@@ -409,6 +409,22 @@ function scarfRulesPanel() {
     '</tbody></table></div><p class="hint-inline">Nguồn: Điều 63, Nội quy Thiếu Nhi Thánh Thể Việt Nam do TGP Hà Nội đăng tải.</p></section>';
 }
 
+
+function leadershipRolesPanel() {
+  const groups = [
+    ['BAN TUYÊN ÚY','Tổng Tuyên úy · Tuyên úy Miền · Tuyên úy Liên đoàn · Tuyên úy Hiệp đoàn · Tuyên úy Xứ đoàn','Đồng hành và hướng dẫn đời sống thiêng liêng theo cấp tổ chức.'],
+    ['BAN ĐIỀU HÀNH XỨ ĐOÀN','Xứ đoàn trưởng · Phó đặc trách quản trị · Phó đặc trách huấn luyện · Thư ký · Thủ quỹ · Trưởng ngành · Ủy viên','Thành phần được nêu tại Điều 27 Nội quy.'],
+    ['BAN ĐIỀU HÀNH HIỆP ĐOÀN','Hiệp đoàn trưởng · Phó quản trị · Phó huấn luyện · Thư ký · Thủ quỹ · Ủy viên · Các Xứ đoàn trưởng','Cơ cấu điều hành cấp Hiệp đoàn theo Điều 30.'],
+    ['BAN ĐIỀU HÀNH LIÊN ĐOÀN','Liên đoàn trưởng · Phó quản trị · Phó Nghiên huấn · Thư ký · Thủ quỹ · Các Hiệp đoàn trưởng · Ủy viên','Cơ cấu điều hành cấp Liên đoàn theo Điều 33.'],
+    ['ĐIỀU HÀNH NGÀNH VÀ PHÂN ĐOÀN','Ngành trưởng · Ngành phó · Phân đoàn trưởng · Phân đoàn phó','Điều hành, phối hợp và huấn luyện các đơn vị trực thuộc.'],
+    ['ĐIỀU HÀNH CHI ĐOÀN VÀ ĐỘI','Chi đoàn trưởng · Huynh trưởng phụ tá · Đội trưởng · Đội phó','Đội là đơn vị căn bản; Chi đoàn gồm 3–5 Đội cùng ngành và cùng phái tính.'],
+    ['CÁC THÀNH PHẦN PHỤC VỤ VÀ ĐÀO LUYỆN','Huynh trưởng cấp I–III · Dự trưởng · Trợ tá · Trợ úy · Huấn luyện viên','Khăn quàng và viền khăn áp dụng theo Điều 63; cấp hiệu Huynh trưởng/đoàn sinh theo Điều 65.']
+  ];
+  return '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 14 · 22–33 · 63–65</p><h2>Danh mục chức vụ và vai trò trong Phong trào</h2><p class="muted">Danh mục được nhóm theo cấp tổ chức; chức danh thực tế được Xứ đoàn phân công và xác nhận theo thẩm quyền.</p></div></div><div class="leadership-grid">'+
+    groups.map(([title,roles,desc])=>'<article class="leadership-card"><span>'+title+'</span><b>'+roles+'</b><small>'+desc+'</small></article>').join('')+
+    '</div></section>';
+}
+
 function pageOrganization() {
   const total = state.members.filter((member) => member.active).length;
   const branchCards = BRANCH_PROFILES.map((profile) => {
@@ -436,7 +452,7 @@ function pageOrganization() {
     '<div class="hierarchy-node"><span class="hierarchy-kicker">ĐƠN VỊ CĂN BẢN</span><strong>ĐỘI</strong><small>Đội trưởng · Đội phó · Số đoàn sinh theo từng ngành</small></div><div class="hierarchy-link"></div>' +
     '<div class="hierarchy-node members"><span class="hierarchy-kicker">THÀNH VIÊN</span><strong>ĐOÀN SINH</strong><small>Hồ sơ cá nhân · Ngành · Ngày sinh · QR điểm danh</small></div></div>' +
     '<div class="notice org-note">Lưu ý: “Lớp quản lý” trong phần mềm hiện tại được giữ như một danh mục vận hành riêng. Không tự xem Lớp là Đội, Chi đoàn hay Phân đoàn. Việc khai báo danh sách các cấp tổ chức thực tế sẽ được thực hiện ở bước cấu hình cơ cấu dữ liệu.</div></section>' +
-    scarfRulesPanel() + '<section class="panel bylaw-source-panel"><div><p class="eyebrow">TÀI LIỆU THAM CHIẾU</p><h2>Nội quy Thiếu Nhi Thánh Thể Việt Nam</h2><p class="muted">Tham chiếu Điều 1–4, 13–16, 19–29 và 66. Phần mềm quản lý dữ liệu và hỗ trợ vận hành; không thay thế Nội quy, Nghi thức hoặc thẩm quyền điều hành của Xứ đoàn.</p></div><a class="button secondary" href="https://thieunhithanhthevn.net/noi-quy-thieu-nhi-thanh-the-viet-nam" target="_blank" rel="noopener noreferrer">Đọc Nội quy chính thức ↗</a></section>' + '<section class="panel formation-panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 9–17</p><h2>Nếp sống và chương trình đào luyện</h2><p class="muted">Giao diện nhắc lại các trục sinh hoạt theo Nội quy; lịch sinh hoạt thực tế sẽ do Xứ đoàn cấu hình.</p></div></div>' +
+    scarfRulesPanel() + leadershipRolesPanel() + '<section class="panel bylaw-source-panel"><div><p class="eyebrow">TÀI LIỆU THAM CHIẾU</p><h2>Nội quy Thiếu Nhi Thánh Thể Việt Nam</h2><p class="muted">Tham chiếu Điều 1–4, 13–16, 19–29 và 66. Phần mềm quản lý dữ liệu và hỗ trợ vận hành; không thay thế Nội quy, Nghi thức hoặc thẩm quyền điều hành của Xứ đoàn.</p></div><a class="button secondary" href="https://thieunhithanhthevn.net/noi-quy-thieu-nhi-thanh-the-viet-nam" target="_blank" rel="noopener noreferrer">Đọc Nội quy chính thức ↗</a></section>' + '<section class="panel formation-panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 9–17</p><h2>Nếp sống và chương trình đào luyện</h2><p class="muted">Giao diện nhắc lại các trục sinh hoạt theo Nội quy; lịch sinh hoạt thực tế sẽ do Xứ đoàn cấu hình.</p></div></div>' +
     '<div class="formation-grid">' +
     '<article><span class="formation-icon">✦</span><b>Ngày Thánh Thể</b><p>Dâng ngày, dâng lễ, rước lễ, đọc Lời Chúa, lần chuỗi, viếng Chúa, hy sinh, bác ái và tông đồ.</p></article>' +
     '<article><span class="formation-icon">✚</span><b>Hoa thiêng</b><p>Kiểm điểm đời sống thiêng liêng hằng ngày cách chân thành và bền tâm.</p></article>' +
