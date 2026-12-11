@@ -25,7 +25,8 @@ Có sáu migration SQL, chạy theo thứ tự tên:
 2. `202612110002_admin_only_excel_export.sql` – quyền xuất dữ liệu dành riêng cho ADMIN chủ sở hữu.
 3. `202612110003_app_api_and_media.sql` – RPC, Storage riêng tư và Realtime.
 4. `202612110004_admin_catalog_and_staff.sql` – quản lý lớp, ngành và nhân sự.
-5. `202612110005_seed_unit_and_owner.sql` – tạo xứ đoàn Trình Xuyên với UUID cố định, cấp ADMIN tự động cho `pqtuan399@gmail.com` khi tài khoản Google xuất hiện trong Supabase Auth.\n6. `202612110006_username_password_class_managers.sql` – thêm username, bắt buộc duy nhất một ADMIN đang hoạt động và chỉ email chủ sở hữu được giữ vai trò ADMIN; các ADMIN cũ khác bị hạ xuống PHỤ HUYNH và khóa, không bị xóa.
+5. `202612110005_seed_unit_and_owner.sql` – tạo xứ đoàn Trình Xuyên với UUID cố định, cấp ADMIN tự động cho `pqtuan399@gmail.com` khi tài khoản Google xuất hiện trong Supabase Auth.
+6. `202612110006_username_password_class_managers.sql` – thêm username, bắt buộc duy nhất một ADMIN đang hoạt động và chỉ email chủ sở hữu được giữ vai trò ADMIN; các ADMIN cũ khác bị hạ xuống PHỤ HUYNH và khóa, không bị xóa.
 
 Migration thứ năm có tính lặp an toàn: tạo đơn vị nếu chưa tồn tại; nếu slug `trinh-xuyen` đã thuộc một UUID khác thì dừng với lỗi để tránh gắn nhầm dữ liệu. Trigger chỉ cấp vai trò ADMIN cho đúng email đã chỉ định.
 
