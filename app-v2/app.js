@@ -1,0 +1,825 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import * as XLSX from 'https://esm.sh/xlsx@0.18.5';
+import jsQR from 'https://esm.sh/jsqr@1.4.0';
+import QRCode from 'https://esm.sh/qrcode@1.5.4';
+
+const CFG = window.TNTT_SUPABASE_CONFIG || {};
+const root = document.getElementById('app');
+const OWNER_EMAIL = 'pqtuan399@gmail.com';
+const APP_NAME = 'ĐIỂM DANH THIẾU NHI THÁNH THỂ';
+const $ = (selector, parent = document) => parent.querySelector(selector);
+const $$ = (selector, parent = document) => Array.from(parent.querySelectorAll(selector));
+
+const state = {
+  client: null,
+  session: null,
+  context: null,
+  unit: null,
+  settings: {},
+  members: [],
+  attendance: [],
+  logs: [],
+  classes: [],
+  branches: [],
+  view: 'dashboard',
+  day: dateInVietnam(),
+  month: dateInVietnam().slice(0, 7),
+  search: '',
+  classFilter: 'ALL',
+  editingMember: null,
+  modal: '',
+  busy: false,
+  cameraStream: null,
+  cameraFrame: 0,
+  lastScan: '',
+  toastTimer: 0
+};
+
+function dateInVietnam() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function text(value, fallback = '—') {
+  const result = String(value ?? '').trim();
+  return result ? escapeHtml(result) : fallback;
+}
+
+function isOwnerAdmin() {
+  return String(state.context?.email || '').toLowerCase() === OWNER_EMAIL &&
+    state.unitPermission?.role === 'ADMIN';
+}
+
+function roleLabel(role) {
+  if (role === 'ADMIN') return 'Quản trị viên';
+  if (role === 'PHỤ TRÁCH LỚP') return 'Phụ trách lớp';
+  return 'Phụ huynh';
+}
+
+function permissionsForUnit() {
+  const units = state.context?.units || [];
+  return units.find((unit) => unit.unit_id === state.unit?.id) || null;
+}
+
+function canManage() {
+  return state.unitPermission?.role === 'ADMIN';
+}
+
+function canAttend() {
+  return ['ADMIN', 'PHỤ TRÁCH LỚP'].includes(state.unitPermission?.role);
+}
+
+function attendanceControls() {
+  const controls = state.settings?.attendanceControls || {};
+  return {
+    manualEnabled: controls.manualEnabled !== false,
+    qrImageEnabled: controls.qrImageEnabled !== false
+  };
+}
+
+function notify(message, type = 'info') {
+  let toast = $('#toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    document.body.appendChild(toast);
+  }
+  toast.className = 'toast ' + type;
+  toast.textContent = message;
+  toast.hidden = false;
+  window.clearTimeout(state.toastTimer);
+  state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3800);
+}
+
+function showFatal(title, detail) {
+  root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
+    '<div class="brand-mark">TNTT</div><p class="eyebrow">THIẾT LẬP ỨNG DỤNG</p>' +
+    '<h1>' + escapeHtml(title) + '</h1><p class="muted">' + escapeHtml(detail) + '</p>' +
+    '<div class="setup-help"><b>Thông tin kết nối nằm trong app-v2/config.js.</b>' +
+    '<p>Điền Supabase Project URL, publishable/anon key và UUID của xứ đoàn. Không điền service_role key.</p>' +
+    '<a href="https://github.com/pqtuan399-maker/diem-danh-tntt/tree/feature/supabase-postgres-foundation/app-v2">Mở mã nguồn thiết lập</a></div>' +
+    '</section></main>';
+}
+
+function supabaseError(error) {
+  const message = error?.message || String(error || 'Có lỗi không xác định.');
+  if (/JWT|invalid claim|token/i.test(message)) return 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.';
+  if (/permission denied|not allowed|42501/i.test(message)) return 'Tài khoản không có quyền thực hiện thao tác này.';
+  if (/does not exist|schema cache/i.test(message)) return 'Cơ sở dữ liệu chưa chạy đủ migration SQL hoặc chưa cập nhật schema cache.';
+  return message;
+}
+
+async function requireResult(promise) {
+  const result = await promise;
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+async function signIn() {
+  const redirectTo = CFG.redirectTo || window.location.href.split('#')[0];
+  const { error } = await state.client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo }
+  });
+  if (error) throw error;
+}
+
+async function signOut() {
+  stopScanner();
+  await state.client.auth.signOut();
+  state.session = null;
+  state.context = null;
+  state.unit = null;
+  renderLogin();
+}
+
+async function resolveUser() {
+  state.session = (await state.client.auth.getSession()).data.session;
+  if (!state.session) {
+    renderLogin();
+    return;
+  }
+
+  try {
+    const context = await requireResult(state.client.rpc('get_my_context'));
+    state.context = context;
+    const units = context.units || [];
+    const configuredUnit = units.find((unit) => unit.unit_id === CFG.unitId);
+    state.unitPermission = configuredUnit || units[0] || null;
+    if (!state.unitPermission) throw new Error('Tài khoản chưa được cấp quyền trong xứ đoàn.');
+    state.unit = { id: state.unitPermission.unit_id, name: state.unitPermission.unit_name };
+    await loadData();
+    render();
+  } catch (error) {
+    state.context = null;
+    root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
+      '<div class="brand-mark">TNTT</div><p class="eyebrow">TÀI KHOẢN CHƯA ĐƯỢC CẤP QUYỀN</p>' +
+      '<h1>Không thể vào xứ đoàn</h1><p class="muted">' + escapeHtml(supabaseError(error)) + '</p>' +
+      '<p class="muted">Đăng nhập bằng đúng tài khoản Google đã được ADMIN cấp quyền.</p>' +
+      '<button class="button secondary" data-action="logout">Đăng xuất</button></section></main>';
+  }
+}
+
+async function loadData() {
+  if (!state.client || !state.unit) return;
+  const unitId = state.unit.id;
+  const yearStart = String(Number(state.month.slice(0, 4)) - 1) + '-01-01';
+  const monthStart = state.month + '-01';
+
+  const requests = [
+    state.client.from('members').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    state.client.from('attendance').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('attendance_day', { ascending: false }),
+    state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    state.client.from('unit_settings').select('settings').eq('unit_id', unitId).maybeSingle()
+  ];
+
+  if (state.unitPermission.role !== 'PHỤ HUYNH') {
+    requests.push(state.client.from('attendance_logs').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('recorded_at', { ascending: false }).limit(1000));
+  }
+
+  const results = await Promise.all(requests);
+  for (const result of results) {
+    if (result.error) throw result.error;
+  }
+
+  state.members = results[0].data || [];
+  state.attendance = results[1].data || [];
+  state.classes = results[2].data || [];
+  state.branches = results[3].data || [];
+  state.settings = results[4].data?.settings || {};
+  state.logs = results[5]?.data || [];
+  state.month = state.month || monthStart.slice(0, 7);
+}
+
+function pageTitle() {
+  const titles = {
+    dashboard: 'Tổng quan',
+    attendance: 'Điểm danh',
+    members: 'Thành viên',
+    reports: 'Báo cáo tháng',
+    logs: 'Nhật ký điểm danh',
+    admin: 'Quản trị xứ đoàn'
+  };
+  return titles[state.view] || 'Tổng quan';
+}
+
+function navItems() {
+  const items = [
+    ['dashboard', '◫', 'Tổng quan'],
+    ['attendance', '▦', 'Điểm danh'],
+    ['members', '♙', 'Thành viên'],
+    ['reports', '▤', 'Báo cáo tháng']
+  ];
+  if (state.unitPermission?.role !== 'PHỤ HUYNH') items.push(['logs', '☷', 'Nhật ký']);
+  if (canManage()) items.push(['admin', '⚙', 'Quản trị']);
+  return items;
+}
+
+function header() {
+  const exportButton = isOwnerAdmin()
+    ? '<button class="button export-button" data-action="export-xlsx">↓ Xuất Excel dữ liệu</button>'
+    : '';
+  return '<header class="topbar"><div class="brand"><div class="brand-mark small">TNTT</div><div><b>ĐIỂM DANH TNTT</b><small>' +
+    text(state.unit?.name) + '</small></div></div><div class="top-actions">' + exportButton +
+    '<div class="user-chip"><span class="user-dot"></span><span>' + text(state.context?.email) +
+    '<small>' + roleLabel(state.unitPermission?.role) + '</small></span></div>' +
+    '<button class="icon-button" title="Đăng xuất" data-action="logout">↪</button></div></header>';
+}
+
+function sidebar() {
+  const links = navItems().map((item) =>
+    '<button class="nav-link ' + (state.view === item[0] ? 'active' : '') +
+    '" data-view="' + item[0] + '"><span class="nav-icon">' + item[1] +
+    '</span><span>' + item[2] + '</span></button>'
+  ).join('');
+  return '<aside class="sidebar"><div class="sidebar-caption">MENU CHÍNH</div>' + links +
+    '<div class="sidebar-foot"><span class="online-dot"></span> Kết nối cơ sở dữ liệu</div></aside>';
+}
+
+function pageDashboard() {
+  const todayRows = state.attendance.filter((row) => row.attendance_day === state.day);
+  const activeMembers = state.members.filter((member) => member.active);
+  const presentIds = new Set(todayRows.map((row) => row.member_id));
+  const absent = activeMembers.length - presentIds.size;
+  const rate = activeMembers.length ? Math.round(presentIds.size / activeMembers.length * 100) : 0;
+  const recent = todayRows.slice(0, 8).map((row) => {
+    const member = state.members.find((item) => item.id === row.member_id);
+    return '<tr><td><b>' + text(member?.name) + '</b><small>' + text(row.member_id) + '</small></td>' +
+      '<td>' + text(member?.class_name) + '</td><td><span class="pill success">Có mặt</span></td>' +
+      '<td>' + text(new Date(row.recorded_at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' })) + '</td></tr>';
+  }).join('');
+  return '<section class="page-intro"><div><p class="eyebrow">BẢNG ĐIỀU KHIỂN</p><h1>Xin chào!</h1><p class="muted">Tình hình sinh hoạt ngày ' + text(state.day) + ' tại ' + text(state.unit?.name) + '.</p></div>' +
+    '<label class="date-field">Ngày xem <input type="date" id="dashboard-day" value="' + escapeHtml(state.day) + '"></label></section>' +
+    '<section class="metric-grid">' +
+    metric('Thành viên đang sinh hoạt', activeMembers.length, 'Tổng danh sách đang hoạt động', 'blue') +
+    metric('Đã có mặt', presentIds.size, 'Ghi nhận trong ngày', 'green') +
+    metric('Chưa điểm danh', Math.max(0, absent), 'Thành viên chưa có lượt điểm danh', 'amber') +
+    metric('Tỷ lệ hiện diện', rate + '%', 'Theo dữ liệu của ngày đang chọn', 'purple') +
+    '</section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Lượt điểm danh gần đây</h2><p class="muted">Các thành viên đã được ghi nhận trong ngày.</p></div>' +
+    '<button class="button secondary" data-view="attendance">Mở điểm danh →</button></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Trạng thái</th><th>Giờ ghi nhận</th></tr></thead><tbody>' +
+    (recent || '<tr><td colspan="4" class="empty-cell">Chưa có lượt điểm danh trong ngày.</td></tr>') +
+    '</tbody></table></div></section>';
+}
+
+function metric(label, value, note, color) {
+  return '<article class="metric-card"><div class="metric-top"><span>' + label +
+    '</span><i class="metric-symbol ' + color + '"></i></div><strong>' + value +
+    '</strong><small>' + note + '</small></article>';
+}
+
+function memberRows(list, attendanceSet, canMark) {
+  if (!list.length) return '<tr><td colspan="5" class="empty-cell">Không tìm thấy thành viên phù hợp.</td></tr>';
+  return list.map((member) => {
+    const present = attendanceSet.has(member.id);
+    let action = '<span class="pill ' + (present ? 'success' : 'neutral') + '">' + (present ? 'Có mặt' : 'Chưa có mặt') + '</span>';
+    if (canMark && !present) action = '<button class="button compact" data-action="mark-one" data-id="' + escapeHtml(member.id) + '">Ghi nhận có mặt</button>';
+    if (canManage()) {
+      action += ' <button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>';
+    }
+    return '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td>' +
+      '<td>' + text(member.class_name) + '</td><td>' + text(member.branch) + '</td>' +
+      '<td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td>' +
+      '<td class="actions-cell">' + action + '</td></tr>';
+  }).join('');
+}
+
+function pageAttendance() {
+  const controls = attendanceControls();
+  const dayRows = state.attendance.filter((row) => row.attendance_day === state.day);
+  const attendanceSet = new Set(dayRows.map((row) => row.member_id));
+  let list = state.members.filter((member) => member.active);
+  if (state.classFilter !== 'ALL') list = list.filter((member) => member.class_name === state.classFilter);
+  if (state.search) {
+    const query = state.search.toLocaleLowerCase('vi');
+    list = list.filter((member) => [member.id, member.name, member.class_name].join(' ').toLocaleLowerCase('vi').includes(query));
+  }
+  const tools = canAttend()
+    ? '<button class="button primary" data-action="scan-camera">▣ Quét QR bằng camera</button>' +
+      (controls.qrImageEnabled ? '<label class="button secondary file-button">Đọc ảnh QR<input type="file" id="qr-image" accept="image/*" hidden></label>' : '') +
+      (controls.manualEnabled ? '<span class="hint-inline">Điểm danh thủ công được bật</span>' : '<span class="hint-inline">Điểm danh thủ công đang tắt</span>')
+    : '<span class="hint-inline">Chế độ xem, không có quyền điểm danh.</span>';
+  return '<section class="page-intro"><div><p class="eyebrow">GHI NHẬN HIỆN DIỆN</p><h1>Điểm danh</h1><p class="muted">Quét QR hoặc ghi nhận trực tiếp theo quyền được cấp.</p></div>' +
+    '<label class="date-field">Ngày điểm danh <input type="date" id="attendance-day" value="' + escapeHtml(state.day) + '"></label></section>' +
+    '<section class="panel attendance-toolbar"><div class="toolbar-actions">' + tools + '</div>' +
+    '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên hoặc mã thành viên…" value="' + escapeHtml(state.search) + '">' +
+    '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' +
+    state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') +
+    '</select></div></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách điểm danh</h2><p class="muted">' + attendanceSet.size + ' / ' + list.length + ' thành viên đã có mặt trong phạm vi hiển thị.</p></div>' +
+    '<span class="pill info">' + text(state.day) + '</span></div><div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Hoạt động</th><th>Thao tác</th></tr></thead><tbody>' +
+    memberRows(list, attendanceSet, canAttend() && controls.manualEnabled) +
+    '</tbody></table></div></section>';
+}
+
+function pageMembers() {
+  let list = state.members.slice();
+  if (state.search) {
+    const q = state.search.toLocaleLowerCase('vi');
+    list = list.filter((member) => [member.name, member.id, member.class_name, member.branch].join(' ').toLocaleLowerCase('vi').includes(q));
+  }
+  if (state.classFilter !== 'ALL') list = list.filter((member) => member.class_name === state.classFilter);
+  const activeCount = state.members.filter((member) => member.active).length;
+  const adminTools = canManage()
+    ? '<button class="button primary" data-action="new-member">+ Thêm thành viên</button><button class="button secondary" data-action="print-all-qr">In thẻ QR</button>'
+    : '<span class="hint-inline">Chỉ xem danh sách trong phạm vi được cấp.</span>';
+  return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Thành viên</h1><p class="muted">' + activeCount + ' thành viên đang sinh hoạt.</p></div></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách thành viên</h2><p class="muted">Mã thành viên được dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
+    '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên, mã, lớp…" value="' + escapeHtml(state.search) + '">' +
+    '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
+    list.map((member) => '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td><td>' + text(member.class_name) +
+      '</td><td>' + text(member.branch) + '</td><td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td><td class="actions-cell">' +
+      '<button class="button text-button" data-action="print-qr" data-id="' + escapeHtml(member.id) + '">In QR</button>' +
+      (canManage() ? '<button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>' +
+        '<button class="button text-button danger-text" data-action="toggle-member" data-id="' + escapeHtml(member.id) + '" data-active="' + (!member.active) + '">' + (member.active ? 'Ngừng' : 'Khôi phục') + '</button>' : '') +
+      '</td></tr>').join('') +
+    '</tbody></table></div></section>';
+}
+
+function pageReports() {
+  const monthAttendance = state.attendance.filter((row) => row.attendance_day.startsWith(state.month));
+  const active = state.members.filter((member) => member.active);
+  const days = Array.from(new Set(monthAttendance.map((row) => row.attendance_day))).sort();
+  const rows = active.map((member) => {
+    const count = monthAttendance.filter((row) => row.member_id === member.id).length;
+    return '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td><td>' + text(member.class_name) +
+      '</td><td class="number-cell">' + count + '</td><td class="number-cell">' + days.length + '</td></tr>';
+  }).join('');
+  return '<section class="page-intro"><div><p class="eyebrow">TỔNG HỢP DỮ LIỆU</p><h1>Báo cáo tháng</h1><p class="muted">Tổng hợp theo dữ liệu điểm danh lưu trong PostgreSQL.</p></div>' +
+    '<label class="date-field">Chọn tháng <input type="month" id="report-month" value="' + escapeHtml(state.month) + '"></label></section>' +
+    '<section class="metric-grid">' + metric('Thành viên hoạt động', active.length, 'Theo danh sách hiện tại', 'blue') +
+    metric('Lượt có mặt', monthAttendance.length, 'Tổng số lượt ghi nhận trong tháng', 'green') +
+    metric('Ngày có điểm danh', days.length, 'Ngày có dữ liệu trong tháng', 'purple') +
+    metric('Bình quân / ngày', days.length ? (monthAttendance.length / days.length).toFixed(1) : '0', 'Lượt ghi nhận', 'amber') +
+    '</section><section class="panel"><div class="panel-heading"><div><h2>Chi tiết theo thành viên</h2><p class="muted">Dữ liệu tháng ' + text(state.month) + '.</p></div></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Lượt có mặt</th><th>Số ngày có dữ liệu</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="4" class="empty-cell">Chưa có thành viên.</td></tr>') +
+    '</tbody></table></div></section>';
+}
+
+function pageLogs() {
+  const rows = state.logs.slice(0, 500).map((log) => {
+    const member = state.members.find((item) => item.id === log.member_id);
+    const action = log.action === 'UNDO' ? '<span class="pill warning">Hủy điểm danh</span>' : '<span class="pill success">Ghi nhận có mặt</span>';
+    return '<tr><td>' + text(log.attendance_day) + '</td><td><b>' + text(member?.name, text(log.member_id)) + '</b><small>' + text(log.member_id) + '</small></td>' +
+      '<td>' + action + '</td><td>' + text(log.method) + '</td><td>' +
+      text(new Date(log.recorded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })) + '</td></tr>';
+  }).join('');
+  return '<section class="page-intro"><div><p class="eyebrow">LỊCH SỬ THAO TÁC</p><h1>Nhật ký điểm danh</h1><p class="muted">Lịch sử ghi nhận và điều chỉnh gần đây.</p></div></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Nhật ký</h2><p class="muted">' + state.logs.length + ' sự kiện trong khoảng dữ liệu đã tải.</p></div></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Thành viên</th><th>Thao tác</th><th>Phương thức</th><th>Thời điểm</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="5" class="empty-cell">Chưa có nhật ký trong khoảng thời gian này.</td></tr>') +
+    '</tbody></table></div></section>';
+}
+
+function pageAdmin() {
+  if (!canManage()) return '<section class="panel"><h2>Không có quyền truy cập</h2></section>';
+  const ownerOnly = isOwnerAdmin();
+  const controls = attendanceControls();
+  return '<section class="page-intro"><div><p class="eyebrow">THIẾT LẬP HỆ THỐNG</p><h1>Quản trị xứ đoàn</h1><p class="muted">Quản lý quyền truy cập và phương thức điểm danh.</p></div></section>' +
+    '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Quyền điểm danh</h2><p class="muted">Bật hoặc tắt phương thức sử dụng trong xứ đoàn.</p></div></div>' +
+    '<form id="settings-form" class="stack-form"><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
+    '<label class="switch-row"><span><b>Đọc QR từ hình ảnh</b><small>Cho phép tải ảnh QR để giải mã.</small></span><input type="checkbox" name="qrImageEnabled" ' + (controls.qrImageEnabled ? 'checked' : '') + '></label>' +
+    '<button class="button primary" type="submit">Lưu cấu hình</button></form></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Thêm người phụ trách</h2><p class="muted">Tài khoản phải đăng nhập Web App một lần trước khi cấp quyền.</p></div></div>' +
+    (ownerOnly ? '<form id="staff-form" class="stack-form"><label>Email Google<input type="email" name="email" placeholder="ten@gmail.com" required></label>' +
+      '<label>Vai trò<select name="role"><option value="PHỤ TRÁCH LỚP">Phụ trách lớp</option><option value="PHỤ HUYNH">Phụ huynh</option><option value="ADMIN">ADMIN</option></select></label>' +
+      '<label>Lớp phụ trách<select name="class_name"><option value="">Không áp dụng</option>' +
+      state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '">' + text(item.name) + '</option>').join('') +
+      '</select></label><button class="button primary" type="submit">Cấp quyền</button></form>'
+      : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được cấp hoặc thay đổi quyền người dùng.</p>') +
+    '</section></div><section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
+    '<ul class="rule-list"><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_EMAIL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
+}
+
+function memberModal() {
+  if (state.modal !== 'member') return '';
+  const member = state.editingMember || {};
+  const input = (label, name, value, type = 'text', required = false) =>
+    '<label>' + label + '<input name="' + name + '" type="' + type + '" value="' + escapeHtml(value || '') + '" ' + (required ? 'required' : '') + '></label>';
+  return '<div class="modal-backdrop" data-action="close-modal"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">' +
+    '<div class="modal-heading"><div><p class="eyebrow">HỒ SƠ THÀNH VIÊN</p><h2 id="member-modal-title">' + (member.id ? 'Cập nhật thành viên' : 'Thêm thành viên mới') + '</h2></div>' +
+    '<button class="icon-button" type="button" data-action="close-modal">×</button></div>' +
+    '<form id="member-form" class="form-grid">' +
+    input('Họ tên','name',member.name,'text',true) +
+    input('Ngày sinh','dob',member.dob,'date') +
+    '<label>Lớp<select name="class_name"><option value="">Chọn lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (member.class_name === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></label>' +
+    '<label>Ngành<select name="branch"><option value="">Chọn ngành</option>' + state.branches.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (member.branch === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></label>' +
+    input('Tên phụ huynh','parent_name',member.parent_name) +
+    input('Số điện thoại','phone',member.phone,'tel') +
+    input('Cấp HT','ht_level',member.ht_level,'number') +
+    input('Ngành HT','ht_branch',member.ht_branch) +
+    '<div class="form-footer"><button type="button" class="button secondary" data-action="close-modal">Hủy</button><button class="button primary" type="submit">Lưu thành viên</button></div></form></section></div>';
+}
+
+function cameraModal() {
+  if (state.modal !== 'camera') return '';
+  return '<div class="modal-backdrop camera-backdrop"><section class="modal-card scanner-card"><div class="modal-heading"><div><p class="eyebrow">QUÉT MÃ QR</p><h2>Đưa mã QR vào khung hình</h2></div><button class="icon-button" data-action="stop-camera">×</button></div>' +
+    '<div class="video-wrap"><video id="qr-video" autoplay muted playsinline></video><div class="scan-frame"></div></div>' +
+    '<p id="scanner-status" class="muted">Đang kết nối camera…</p><div class="form-footer"><button class="button secondary" data-action="stop-camera">Đóng camera</button></div></section></div>';
+}
+
+function renderLogin() {
+  root.innerHTML = '<main class="login-page"><section class="login-card"><div class="brand-mark">TNTT</div>' +
+    '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Điểm danh Thiếu Nhi Thánh Thể</h1>' +
+    '<p class="muted">Đăng nhập bằng tài khoản Google đã được ADMIN cấp quyền để sử dụng hệ thống.</p>' +
+    '<button class="button google-button" data-action="login"><span class="google-g">G</span> Tiếp tục với Google</button>' +
+    '<div class="login-note">Dữ liệu được quản lý tập trung trong cơ sở dữ liệu của xứ đoàn.</div></section></main>';
+}
+
+function render() {
+  if (!state.session || !state.context || !state.unit) return renderLogin();
+  let content = '';
+  if (state.view === 'dashboard') content = pageDashboard();
+  else if (state.view === 'attendance') content = pageAttendance();
+  else if (state.view === 'members') content = pageMembers();
+  else if (state.view === 'reports') content = pageReports();
+  else if (state.view === 'logs') content = pageLogs();
+  else if (state.view === 'admin') content = pageAdmin();
+  else content = pageDashboard();
+
+  root.innerHTML = '<div class="app-shell">' + header() + sidebar() +
+    '<main class="main-content"><div class="mobile-page-title"><span>' + pageTitle() + '</span>' +
+    '<button class="icon-button" data-action="mobile-menu">☰</button></div>' + content +
+    '<footer class="app-footer">THIẾU NHI THÁNH THỂ · DỮ LIỆU ĐỒNG BỘ TRỰC TIẾP</footer></main></div>' +
+    memberModal() + cameraModal();
+}
+
+async function markAttendance(ids, method) {
+  if (!canAttend()) throw new Error('Tài khoản chỉ có quyền xem.');
+  if (method === 'MANUAL' && !attendanceControls().manualEnabled) throw new Error('Điểm danh thủ công đang bị tắt.');
+  if (method === 'QR_IMAGE' && !attendanceControls().qrImageEnabled) throw new Error('Đọc QR từ ảnh đang bị tắt.');
+  const result = await requireResult(state.client.rpc('mark_attendance', {
+    p_unit_id: state.unit.id,
+    p_member_ids: ids,
+    p_day: state.day,
+    p_method: method
+  }));
+  await loadData();
+  render();
+  if (result.added > 0) notify('Đã ghi nhận ' + result.added + ' thành viên. ' + (result.duplicates ? result.duplicates + ' lượt đã tồn tại.' : ''), 'success');
+  else notify('Thành viên đã được điểm danh trong ngày.', 'info');
+}
+
+function parseQrId(value) {
+  const raw = String(value || '').trim();
+  const tagged = raw.match(/TNTT-([A-F0-9]+)/i);
+  return tagged ? tagged[1].toUpperCase() : raw.toUpperCase();
+}
+
+async function handleQrValue(value, method) {
+  const id = parseQrId(value);
+  const member = state.members.find((item) => item.id.toUpperCase() === id && item.active);
+  if (!member) {
+    notify('Không tìm thấy thành viên đang hoạt động có mã QR này.', 'error');
+    return;
+  }
+  if (member.class_name && state.unitPermission.role === 'PHỤ TRÁCH LỚP' && member.class_name !== state.unitPermission.class_name) {
+    notify('Mã QR nằm ngoài lớp được phân công.', 'error');
+    return;
+  }
+  await markAttendance([member.id], method);
+}
+
+async function startScanner() {
+  if (!canAttend()) return;
+  state.modal = 'camera';
+  render();
+  const video = $('#qr-video');
+  const status = $('#scanner-status');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không hỗ trợ camera hoặc trang chưa dùng HTTPS.');
+    state.cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = state.cameraStream;
+    await video.play();
+    status.textContent = 'Đang quét. Giữ mã QR trong khung hình.';
+    scanFrame();
+  } catch (error) {
+    status.textContent = supabaseError(error);
+    notify(supabaseError(error), 'error');
+  }
+}
+
+function scanFrame() {
+  if (state.modal !== 'camera') return;
+  const video = $('#qr-video');
+  if (video && video.readyState >= 2) {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+    if (code?.data && code.data !== state.lastScan) {
+      state.lastScan = code.data;
+      stopScanner(false);
+      handleQrValue(code.data, 'QR_CAMERA').catch((error) => notify(supabaseError(error), 'error'));
+      return;
+    }
+  }
+  state.cameraFrame = window.requestAnimationFrame(scanFrame);
+}
+
+function stopScanner(closeModal = true) {
+  if (state.cameraFrame) window.cancelAnimationFrame(state.cameraFrame);
+  state.cameraFrame = 0;
+  if (state.cameraStream) {
+    state.cameraStream.getTracks().forEach((track) => track.stop());
+    state.cameraStream = null;
+  }
+  if (closeModal) {
+    state.modal = '';
+    render();
+  }
+}
+
+async function decodeQrImage(file) {
+  if (!file || !canAttend() || !attendanceControls().qrImageEnabled) return;
+  if (!file.type.startsWith('image/')) return notify('Vui lòng chọn tệp hình ảnh.', 'error');
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+    if (!code?.data) throw new Error('Không tìm thấy mã QR trong ảnh.');
+    await handleQrValue(code.data, 'QR_IMAGE');
+  } catch (error) {
+    notify(supabaseError(error), 'error');
+  }
+}
+
+function newMemberId() {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+async function saveMember(form) {
+  const data = new FormData(form);
+  const member = {
+    id: state.editingMember?.id || newMemberId(),
+    name: String(data.get('name') || '').trim(),
+    dob: data.get('dob') || null,
+    class_name: data.get('class_name') || null,
+    branch: data.get('branch') || null,
+    parent_name: data.get('parent_name') || null,
+    phone: data.get('phone') || null,
+    ht_level: data.get('ht_level') ? Number(data.get('ht_level')) : null,
+    ht_branch: data.get('ht_branch') || null,
+    active: state.editingMember?.active !== false
+  };
+  if (!member.name) throw new Error('Vui lòng nhập họ tên thành viên.');
+  await requireResult(state.client.rpc('upsert_member', { p_unit_id: state.unit.id, p_member: member }));
+  state.modal = '';
+  state.editingMember = null;
+  await loadData();
+  render();
+  notify('Đã lưu thông tin thành viên vào PostgreSQL.', 'success');
+}
+
+async function setMemberActive(memberId, active) {
+  await requireResult(state.client.rpc('set_member_active', {
+    p_unit_id: state.unit.id,
+    p_member_id: memberId,
+    p_active: active
+  }));
+  await loadData();
+  render();
+  notify(active ? 'Đã khôi phục thành viên.' : 'Đã chuyển thành viên sang trạng thái ngừng sinh hoạt.', 'success');
+}
+
+async function saveSettings(form) {
+  const data = new FormData(form);
+  const settings = Object.assign({}, state.settings, {
+    attendanceControls: {
+      manualEnabled: data.has('manualEnabled'),
+      qrImageEnabled: data.has('qrImageEnabled')
+    }
+  });
+  await requireResult(state.client.rpc('save_unit_settings', {
+    p_unit_id: state.unit.id,
+    p_settings: settings
+  }));
+  await loadData();
+  render();
+  notify('Đã cập nhật cấu hình xứ đoàn.', 'success');
+}
+
+async function saveStaff(form) {
+  const data = new FormData(form);
+  const result = await requireResult(state.client.rpc('upsert_staff_permission', {
+    p_unit_id: state.unit.id,
+    p_email: data.get('email'),
+    p_role: data.get('role'),
+    p_class_name: data.get('class_name') || null,
+    p_active: true
+  }));
+  notify('Đã cấp quyền cho ' + result.email + '. Người đó cần đăng nhập lại để nhận quyền.', 'success');
+  form.reset();
+}
+
+async function exportWorkbook() {
+  if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được xuất dữ liệu.');
+  const payload = await requireResult(state.client.rpc('export_unit_data', { p_unit_id: state.unit.id }));
+  const book = XLSX.utils.book_new();
+  const addSheet = (name, data) => {
+    const rows = Array.isArray(data) ? data : (data ? [data] : []);
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    XLSX.utils.book_append_sheet(book, sheet, name);
+  };
+  addSheet('XU_DOAN', payload.unit);
+  addSheet('THANH_VIEN', payload.members);
+  addSheet('DIEM_DANH', payload.attendance);
+  addSheet('NHAT_KY', payload.attendance_logs);
+  addSheet('PHAN_QUYEN', payload.staff_permissions);
+  addSheet('LOP', payload.classes);
+  addSheet('NGANH', payload.branches);
+  addSheet('CAU_HINH', payload.unit_settings);
+  const stamp = dateInVietnam().replaceAll('-', '');
+  XLSX.writeFile(book, 'Du_lieu_diem_danh_TNTT_' + stamp + '.xlsx');
+  notify('Đã tạo file Excel từ dữ liệu PostgreSQL.', 'success');
+}
+
+async function printMemberQr(memberId) {
+  const member = state.members.find((item) => item.id === memberId);
+  if (!member) return;
+  const dataUrl = await QRCode.toDataURL('TNTT-' + member.id, { width: 480, margin: 2, errorCorrectionLevel: 'H' });
+  const popup = window.open('', '_blank', 'width=520,height=640');
+  if (!popup) throw new Error('Trình duyệt đã chặn cửa sổ in. Hãy cho phép pop-up.');
+  popup.document.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Thẻ QR TNTT</title>' +
+    '<style>body{font-family:Arial,sans-serif;text-align:center;padding:30px;color:#122744}.card{border:2px solid #122744;border-radius:18px;padding:24px;max-width:360px;margin:20px auto}img{width:260px;height:260px}h2{font-size:20px;margin:8px 0}p{margin:6px 0;color:#53657b}@media print{button{display:none}}</style></head><body>' +
+    '<div class="card"><p>XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h2>' + escapeHtml(member.name) + '</h2><img src="' + dataUrl + '"><p>' + escapeHtml(member.id) + '</p></div><button onclick="window.print()">In thẻ QR</button></body></html>');
+  popup.document.close();
+}
+
+async function printAllQr() {
+  const members = state.members.filter((member) => member.active);
+  if (!members.length) return;
+  const cards = await Promise.all(members.map(async (member) => {
+    const dataUrl = await QRCode.toDataURL('TNTT-' + member.id, { width: 320, margin: 1 });
+    return '<article><img src="' + dataUrl + '"><b>' + escapeHtml(member.name) + '</b><small>' + escapeHtml(member.id) + '</small></article>';
+  }));
+  const popup = window.open('', '_blank', 'width=900,height=700');
+  if (!popup) throw new Error('Trình duyệt đã chặn cửa sổ in.');
+  popup.document.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Thẻ QR thành viên</title>' +
+    '<style>body{font-family:Arial;color:#122744}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{border:1px solid #ccd5df;border-radius:10px;padding:10px;text-align:center;break-inside:avoid}img{width:130px;height:130px;display:block;margin:auto}b,small{display:block;margin-top:5px}@media print{button{display:none}@page{size:A4;margin:10mm}}</style></head><body><button onclick="window.print()">In toàn bộ thẻ QR</button><div class="grid">' +
+    cards.join('') + '</div></body></html>');
+  popup.document.close();
+}
+
+async function handleClick(event) {
+  const button = event.target.closest('[data-action], [data-view]');
+  if (!button) return;
+  if (button.dataset.view) {
+    state.view = button.dataset.view;
+    state.modal = '';
+    stopScanner(false);
+    render();
+    return;
+  }
+  const action = button.dataset.action;
+  try {
+    if (action === 'login') await signIn();
+    else if (action === 'logout') await signOut();
+    else if (action === 'mobile-menu') $('#app').classList.toggle('menu-open');
+    else if (action === 'scan-camera') await startScanner();
+    else if (action === 'stop-camera' || action === 'close-modal') {
+      stopScanner(false);
+      state.modal = '';
+      render();
+    }
+    else if (action === 'mark-one') await markAttendance([button.dataset.id], 'MANUAL');
+    else if (action === 'new-member') {
+      state.editingMember = null;
+      state.modal = 'member';
+      render();
+    }
+    else if (action === 'edit-member') {
+      state.editingMember = state.members.find((member) => member.id === button.dataset.id) || null;
+      state.modal = 'member';
+      render();
+    }
+    else if (action === 'toggle-member') {
+      const active = button.dataset.active === 'true';
+      if (window.confirm(active ? 'Khôi phục thành viên này?' : 'Ngừng sinh hoạt thành viên này?')) {
+        await setMemberActive(button.dataset.id, active);
+      }
+    }
+    else if (action === 'export-xlsx') {
+      button.disabled = true;
+      await exportWorkbook();
+    }
+    else if (action === 'print-qr') await printMemberQr(button.dataset.id);
+    else if (action === 'print-all-qr') await printAllQr();
+  } catch (error) {
+    notify(supabaseError(error), 'error');
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+}
+
+async function handleSubmit(event) {
+  const form = event.target;
+  if (!form.matches('form')) return;
+  event.preventDefault();
+  const submit = $('button[type="submit"]', form);
+  if (submit) submit.disabled = true;
+  try {
+    if (form.id === 'member-form') await saveMember(form);
+    else if (form.id === 'settings-form') await saveSettings(form);
+    else if (form.id === 'staff-form') await saveStaff(form);
+  } catch (error) {
+    notify(supabaseError(error), 'error');
+  } finally {
+    if (submit?.isConnected) submit.disabled = false;
+  }
+}
+
+async function handleChange(event) {
+  const target = event.target;
+  try {
+    if (target.id === 'attendance-day' || target.id === 'dashboard-day') {
+      state.day = target.value;
+      render();
+    } else if (target.id === 'report-month') {
+      state.month = target.value;
+      await loadData();
+      render();
+    } else if (target.id === 'class-filter') {
+      state.classFilter = target.value;
+      render();
+    } else if (target.id === 'member-search') {
+      state.search = target.value;
+      const cursor = target.selectionStart;
+      render();
+      const next = $('#member-search');
+      next?.focus();
+      next?.setSelectionRange(cursor, cursor);
+    } else if (target.id === 'qr-image') {
+      await decodeQrImage(target.files?.[0]);
+      target.value = '';
+    }
+  } catch (error) {
+    notify(supabaseError(error), 'error');
+  }
+}
+
+function bindRealtime() {
+  if (state.realtime) state.client.removeChannel(state.realtime);
+  state.realtime = state.client.channel('attendance-unit-' + state.unit.id)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'attendance', filter: 'unit_id=eq.' + state.unit.id
+    }, async () => {
+      try { await loadData(); render(); } catch (error) { notify(supabaseError(error), 'error'); }
+    })
+    .subscribe();
+}
+
+async function start() {
+  if (!CFG.url || !CFG.anonKey || !CFG.unitId) {
+    showFatal('Chưa cấu hình kết nối Supabase', 'Ứng dụng đã có mã nguồn nhưng cần Project URL, publishable/anon key và Unit UUID để kết nối cơ sở dữ liệu.');
+    return;
+  }
+  state.client = createClient(CFG.url, CFG.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  root.addEventListener('click', handleClick);
+  root.addEventListener('submit', handleSubmit);
+  root.addEventListener('change', handleChange);
+  state.client.auth.onAuthStateChange((event, session) => {
+    state.session = session;
+    if (event === 'SIGNED_OUT') {
+      state.context = null;
+      state.unit = null;
+      renderLogin();
+    } else if (session && ['SIGNED_IN', 'TOKEN_REFRESHED', 'INITIAL_SESSION'].includes(event)) {
+      window.setTimeout(() => resolveUser().catch((error) => notify(supabaseError(error), 'error')), 0);
+    }
+  });
+  const session = (await state.client.auth.getSession()).data.session;
+  if (session) await resolveUser();
+  else renderLogin();
+}
+
+start().catch((error) => showFatal('Không thể khởi động Web App', supabaseError(error)));
