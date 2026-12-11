@@ -59,7 +59,7 @@ Nếu chưa có Repository Secret `SUPABASE_DB_URL`, workflow sẽ dừng an to�
 
 Để triển khai Edge Function, cần thêm GitHub Repository Secret `SUPABASE_ACCESS_TOKEN` (Personal Access Token của Supabase) tại [GitHub Repository Secrets](https://github.com/pqtuan399-maker/diem-danh-tntt/settings/secrets/actions). Sau khi migration số 6 được áp dụng, chạy **Actions → Deploy class manager authentication function**. Workflow dùng Supabase CLI để triển khai riêng function `manage-class-manager`; runtime của Supabase giữ service key, không phải GitHub hay trình duyệt.
 
-Email/Password provider của Supabase Auth phải được bật để người phụ trách dùng password login. Không cần bật đăng ký công khai cho người dùng; tài khoản được tạo bởi Edge Function sau khi chủ sở hữu xác thực.
+Kiểm tra Email/Password provider của Supabase Auth đang bật (thông thường đã bật mặc định) để người phụ trách dùng password login. Không cần bật đăng ký công khai; tài khoản được tạo bởi Edge Function sau khi chủ sở hữu xác thực.
 
 ## Google OAuth
 
