@@ -29,6 +29,7 @@ const state = {
   settings: {},
   members: [],
   attendance: [],
+  activityRecords: [],
   liturgicalDays: [],
   logs: [],
   classes: [],
@@ -255,6 +256,9 @@ async function loadData() {
     attendance: () => state.client.from('attendance').select('*').eq('unit_id', unitId)
       .gte('attendance_day', monthStart).lt('attendance_day', monthEnd)
       .order('attendance_day', { ascending: false }).order('member_id'),
+    activityRecords: () => state.client.from('member_activity_records').select('*').eq('unit_id', unitId)
+      .gte('activity_date', monthStart).lt('activity_date', monthEnd)
+      .order('activity_date', { ascending: false }).order('created_at', { ascending: false }),
     liturgicalDays: () => state.client.from('liturgical_days').select('*').gte('liturgical_day','2026-11-01').lte('liturgical_day','2027-12-31').order('liturgical_day'),
     classes: () => state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
     branches: () => state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
@@ -273,6 +277,7 @@ async function loadData() {
 
   state.members = data.members || [];
   state.attendance = data.attendance || [];
+  state.activityRecords = data.activityRecords || [];
   state.liturgicalDays = data.liturgicalDays || [];
   state.classes = data.classes || [];
   state.branches = data.branches || [];
@@ -299,6 +304,7 @@ function pageTitle() {
     calendar: 'Lịch sinh hoạt',
     attendance: 'Điểm danh',
     members: 'Đoàn sinh',
+    formation: 'Rèn luyện & điểm số',
     reports: 'Báo cáo tháng',
     logs: 'Nhật ký điểm danh',
     organization: 'Cơ cấu Xứ đoàn',
@@ -313,6 +319,7 @@ function navItems() {
     ['calendar', '▦', 'Lịch sinh hoạt'],
     ['attendance', '▦', 'Điểm danh'],
     ['members', '♙', 'Đoàn sinh'],
+    ['formation', '★', 'Rèn luyện & điểm số'],
     ['organization', '⌘', 'Cơ cấu Xứ đoàn'],
     ['reports', '▤', 'Báo cáo tháng']
   ];
@@ -477,20 +484,22 @@ function metric(label, value, note, color) {
     '</strong><small>' + note + '</small></article>';
 }
 
-function memberRows(list, attendanceSet, canMark) {
-  if (!list.length) return '<tr><td colspan="5" class="empty-cell">Không tìm thấy thành viên phù hợp.</td></tr>';
+function attendanceStatusLabel(status) {
+  return status === 'PRESENT' ? 'Có' : status === 'EXCUSED' ? 'P' : status === 'UNEXCUSED' ? 'X' : 'Chưa ghi nhận';
+}
+
+function memberRows(list, attendanceRows, canMark) {
+  if (!list.length) return '<tr><td colspan="6" class="empty-cell">Không tìm thấy thành viên phù hợp.</td></tr>';
+  const byMember = new Map(attendanceRows.map(row => [row.member_id,row]));
   return list.map((member) => {
-    const present = attendanceSet.has(member.id);
-    let action = '<span class="pill ' + (present ? 'success' : 'neutral') + '">' + (present ? 'Có mặt' : 'Chưa có mặt') + '</span>';
-    if (canMark && !present) action = '<button class="button compact" data-action="mark-one" data-id="' + escapeHtml(member.id) + '">Ghi nhận có mặt</button>';
-    if (present && canManage()) action += ' <button class="button text-button danger-text" data-action="undo-one" data-id="' + escapeHtml(member.id) + '">Hủy</button>';
-    if (canManage()) {
-      action += ' <button class="button text-button" data-action="edit-member" data-id="' + escapeHtml(member.id) + '">Sửa</button>';
-    }
-    return '<tr><td><div class="member-line">' + (member.photo_url ? '<img src="' + escapeHtml(member.photo_url) + '" alt="" class="member-avatar">' : '<span class="avatar-fallback">' + escapeHtml(String(member.name || 'T').slice(0, 1).toUpperCase()) + '</span>') + '<div><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></div></div></td>' +
-      '<td>' + text(member.class_name) + '</td><td>' + text(member.branch) + '</td>' +
-      '<td><span class="pill ' + (member.active ? 'success' : 'neutral') + '">' + (member.active ? 'Đang sinh hoạt' : 'Đã ngừng') + '</span></td>' +
-      '<td class="actions-cell">' + action + '</td></tr>';
+    const row = byMember.get(member.id);
+    const status = row?.status || '';
+    const statusPill = '<span class="pill '+(status==='PRESENT'?'success':status==='EXCUSED'?'warning':status==='UNEXCUSED'?'danger':'neutral')+'">'+text(attendanceStatusLabel(status))+'</span>';
+    const controls = canMark
+      ? '<div class="attendance-edit"><select class="attendance-status" aria-label="Trạng thái điểm danh"><option value="PRESENT" '+(status==='PRESENT'?'selected':'')+'>Có</option><option value="EXCUSED" '+(status==='EXCUSED'?'selected':'')+'>P · Vắng có phép</option><option value="UNEXCUSED" '+(status==='UNEXCUSED'?'selected':'')+'>X · Vắng không phép</option></select><input class="attendance-late" type="number" min="0" max="600" step="1" value="'+(row?.late_minutes||0)+'" placeholder="Trễ (phút)" aria-label="Số phút đi trễ"><input class="attendance-note" maxlength="1000" value="'+escapeHtml(row?.note||'')+'" placeholder="Ghi chú…" aria-label="Ghi chú"><button class="button compact" data-action="save-attendance" data-id="'+escapeHtml(member.id)+'">Lưu</button></div>'
+      : statusPill+(row?.late_minutes?'<small>Trễ '+row.late_minutes+' phút</small>':'')+(row?.note?'<small>'+text(row.note)+'</small>':'');
+    const memberActions = canManage() ? ' <button class="button text-button" data-action="edit-member" data-id="'+escapeHtml(member.id)+'">Sửa hồ sơ</button>' : '';
+    return '<tr><td><div class="member-line">'+(member.photo_url?'<img src="'+escapeHtml(member.photo_url)+'" alt="" class="member-avatar">':'<span class="avatar-fallback">'+escapeHtml(String(member.name||'T').slice(0,1).toUpperCase())+'</span>')+'<div><b>'+text(member.name)+'</b><small>'+text(member.id)+'</small></div></div></td><td>'+text(member.class_name)+'</td><td>'+text(member.branch)+'</td><td>'+controls+'</td><td>'+text(row?.method||'—')+'</td><td class="actions-cell">'+memberActions+'</td></tr>';
   }).join('');
 }
 
@@ -540,7 +549,7 @@ function pageCalendar() {
 function pageAttendance() {
   const controls = attendanceControls();
   const dayRows = state.attendance.filter((row) => row.attendance_day === state.day);
-  const attendanceSet = new Set(dayRows.map((row) => row.member_id));
+  const count = status => dayRows.filter(row => row.status === status).length;
   let list = state.members.filter((member) => member.active);
   if (state.classFilter !== 'ALL') list = list.filter((member) => member.class_name === state.classFilter);
   if (state.search) {
@@ -550,18 +559,18 @@ function pageAttendance() {
   const tools = canAttend()
     ? '<button class="button primary" data-action="scan-camera">▣ Quét QR bằng camera</button>' +
       (controls.qrImageEnabled ? '<label class="button secondary file-button">Đọc ảnh QR<input type="file" id="qr-image" accept="image/*" hidden></label>' : '') +
-      (controls.manualEnabled ? '<span class="hint-inline">Điểm danh thủ công được bật</span>' : '<span class="hint-inline">Điểm danh thủ công đang tắt</span>')
+      (controls.manualEnabled ? '<span class="hint-inline">Có thể ghi nhận Có / P / X, số phút trễ và ghi chú ngay trong danh sách.</span>' : '<span class="hint-inline">Điểm danh thủ công đang tắt.</span>')
     : '<span class="hint-inline">Chế độ xem, không có quyền điểm danh.</span>';
-  return '<section class="page-intro"><div><p class="eyebrow">GHI NHẬN HIỆN DIỆN</p><h1>Điểm danh</h1><p class="muted">Quét QR hoặc ghi nhận trực tiếp theo quyền được cấp.</p></div>' +
+  return '<section class="page-intro"><div><p class="eyebrow">GHI NHẬN HIỆN DIỆN</p><h1>Điểm danh</h1><p class="muted">Quét QR hoặc ghi nhận thủ công. Mỗi đoàn sinh có trạng thái, số phút đi trễ và ghi chú riêng.</p></div>' +
     '<label class="date-field">Ngày điểm danh <input type="date" id="attendance-day" value="' + escapeHtml(state.day) + '"></label></section>' +
+    '<section class="metric-grid">'+metric('Có mặt',count('PRESENT'),'Bao gồm người đi trễ','green')+metric('Vắng có phép · P',count('EXCUSED'),'Có lý do / xin phép','blue')+metric('Vắng không phép · X',count('UNEXCUSED'),'Không có phép','amber')+metric('Chưa ghi nhận',Math.max(0,list.length-dayRows.length),'Chưa chọn trạng thái','purple')+'</section>' +
     '<section class="panel attendance-toolbar"><div class="toolbar-actions">' + tools + '</div>' +
     '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên hoặc mã thành viên…" value="' + escapeHtml(state.search) + '">' +
     '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' +
     state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') +
     '</select></div></section>' +
-    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách điểm danh</h2><p class="muted">' + attendanceSet.size + ' / ' + list.length + ' thành viên đã có mặt trong phạm vi hiển thị.</p></div>' +
-    '<span class="pill info">' + text(state.day) + '</span></div><div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Hoạt động</th><th>Thao tác</th></tr></thead><tbody>' +
-    memberRows(list, attendanceSet, canAttend() && controls.manualEnabled) +
+    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách điểm danh</h2><p class="muted">' + dayRows.length + ' / ' + list.length + ' đoàn sinh đã được ghi trạng thái.</p></div><span class="pill info">' + text(state.day) + '</span></div><div class="table-wrap"><table><thead><tr><th>Đoàn sinh</th><th>Lớp</th><th>Ngành</th><th>Trạng thái · Đi trễ · Ghi chú</th><th>Phương thức</th><th>Hồ sơ</th></tr></thead><tbody>' +
+    memberRows(list, dayRows, canAttend() && controls.manualEnabled) +
     '</tbody></table></div></section>';
 }
 
@@ -592,6 +601,37 @@ function pageMembers() {
     '</tbody></table></div></section>';
 }
 
+function pageFormation() {
+  const total = member => state.activityRecords.filter(row=>row.member_id===member.id).reduce((sum,row)=>sum+Number(row.points||0),0);
+  const ranking = state.members.filter(m=>m.active).map(m=>({member:m,points:total(m)})).sort((a,b)=>b.points-a.points||a.member.name.localeCompare(b.member.name,'vi'));
+  const rows = ranking.map((item,index)=>'<tr><td><b>#'+(index+1)+'</b></td><td><b>'+text(item.member.name)+'</b><small>'+text(item.member.class_name)+'</small></td><td class="number-cell"><b>'+item.points.toFixed(2)+'</b></td><td>'+state.activityRecords.filter(r=>r.member_id===item.member.id).length+' lượt</td></tr>').join('');
+  const recordRows=state.activityRecords.slice(0,100).map(row=>{
+    const member=state.members.find(m=>m.id===row.member_id);
+    const label={CHECK:'Kiểm tra',MASS:'Đi lễ',CATECHISM:'Học giáo lý',OTHER:'Khác'}[row.category]||row.category;
+    return '<tr><td>'+text(row.activity_date)+'</td><td><b>'+text(member?.name,row.member_id)+'</b></td><td>'+label+'</td><td>'+text(row.title)+'</td><td class="number-cell">'+Number(row.points||0).toFixed(2)+'</td><td>'+text(row.note)+'</td></tr>';
+  }).join('');
+  const memberOptions=state.members.filter(m=>m.active).map(m=>'<option value="'+escapeHtml(m.id)+'">'+text(m.name)+' · '+text(m.class_name)+'</option>').join('');
+  const form=canAttend()?'<section class="panel"><div class="panel-heading"><div><p class="eyebrow">GHI NHẬN THÀNH TÍCH</p><h2>Thêm điểm rèn luyện</h2><p class="muted">Mỗi lần ghi nhận được lưu thành một dòng lịch sử; điểm có thể cộng hoặc trừ.</p></div></div><form id="activity-record-form" class="form-grid"><label>Đoàn sinh<select name="member_id" required><option value="">Chọn đoàn sinh</option>'+memberOptions+'</select></label><label>Ngày ghi nhận<input type="date" name="activity_date" value="'+state.day+'" required></label><label>Loại hoạt động<select name="category" required><option value="CHECK">Kiểm tra</option><option value="MASS">Đi lễ</option><option value="CATECHISM">Học giáo lý</option><option value="OTHER">Hoạt động khác</option></select></label><label>Tên bài kiểm tra / hoạt động<input name="title" maxlength="160" placeholder="Ví dụ: Kiểm tra giáo lý tháng 12" required></label><label>Điểm cộng / trừ<input name="points" type="number" min="-1000" max="1000" step="0.25" value="0" required></label><label>Ghi chú<textarea name="note" maxlength="1000" rows="2" placeholder="Nhận xét hoặc nội dung bổ sung…"></textarea></label><div class="form-footer"><button class="button primary" type="submit">Lưu kết quả</button></div></form></section>':'';
+  return '<section class="page-intro"><div><p class="eyebrow">HÀNH TRÌNH RÈN LUYỆN</p><h1>Rèn luyện & điểm số</h1><p class="muted">Theo dõi kiểm tra, tham dự Thánh lễ, học giáo lý và các hoạt động; tổng hợp điểm theo tháng đang chọn.</p></div><label class="date-field">Tháng xếp hạng<input type="month" id="report-month" value="'+escapeHtml(state.month)+'"></label></section>'+form+
+    '<section class="metric-grid">'+metric('Lượt ghi nhận',state.activityRecords.length,'Trong tháng '+state.month,'blue')+metric('Tổng điểm',state.activityRecords.reduce((s,r)=>s+Number(r.points||0),0).toFixed(2),'Điểm cộng / trừ trong tháng','green')+metric('Đoàn sinh được ghi nhận',new Set(state.activityRecords.map(r=>r.member_id)).size,'Có hoạt động trong tháng','purple')+metric('Hạng mục',4,'Kiểm tra · Đi lễ · Giáo lý · Khác','amber')+'</section>'+
+    '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">THI ĐUA THÁNG</p><h2>Bảng xếp hạng đoàn sinh</h2><p class="muted">Xếp theo tổng điểm ghi nhận trong tháng. Đồng điểm sẽ xếp cùng thứ tự theo số điểm.</p></div></div><div class="table-wrap"><table><thead><tr><th>Hạng</th><th>Đoàn sinh</th><th>Tổng điểm</th><th>Lượt</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="empty-cell">Chưa có dữ liệu xếp hạng.</td></tr>')+'</tbody></table></div></section>'+
+    '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">NHẬT KÝ RÈN LUYỆN</p><h2>Kết quả đã ghi nhận</h2></div></div><div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Đoàn sinh</th><th>Hạng mục</th><th>Nội dung</th><th>Điểm</th><th>Ghi chú</th></tr></thead><tbody>'+(recordRows||'<tr><td colspan="6" class="empty-cell">Chưa có ghi nhận trong tháng.</td></tr>')+'</tbody></table></div></section>';
+}
+
+async function saveActivityRecord(form) {
+  if (!canAttend()) throw new Error('Tài khoản không có quyền ghi điểm.');
+  const data=new FormData(form);
+  await requireResult(state.client.rpc('record_member_activity',{
+    p_unit_id:state.unit.id,p_member_id:String(data.get('member_id')||''),
+    p_activity_date:String(data.get('activity_date')||state.day),
+    p_category:String(data.get('category')||'OTHER'),
+    p_title:String(data.get('title')||'').trim(),
+    p_points:Number(data.get('points')||0),
+    p_note:String(data.get('note')||'').trim()||null
+  }));
+  await loadData();render();notify('Đã lưu kết quả rèn luyện.','success');
+}
+
 function pageReports() {
   const monthAttendance = state.attendance.filter((row) => row.attendance_day.startsWith(state.month));
   const active = state.members.filter((member) => member.active);
@@ -616,7 +656,8 @@ function pageReports() {
 function pageLogs() {
   const rows = state.logs.slice(0, 500).map((log) => {
     const member = state.members.find((item) => item.id === log.member_id);
-    const action = log.action === 'UNDO' ? '<span class="pill warning">Hủy điểm danh</span>' : '<span class="pill success">Ghi nhận có mặt</span>';
+    const status=log.details?.status;
+    const action = log.action === 'UNDO' ? '<span class="pill warning">Hủy điểm danh</span>' : log.action === 'UPDATE' ? '<span class="pill info">Cập nhật '+text(attendanceStatusLabel(status))+'</span>' : '<span class="pill success">Ghi nhận '+text(attendanceStatusLabel(status||'PRESENT'))+'</span>';
     return '<tr><td>' + text(log.attendance_day) + '</td><td><b>' + text(member?.name, text(log.member_id)) + '</b><small>' + text(log.member_id) + '</small></td>' +
       '<td>' + action + '</td><td>' + text(log.method) + '</td><td>' +
       text(new Date(log.recorded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })) + '</td></tr>';
@@ -737,6 +778,7 @@ function render() {
   else if (state.view === 'calendar') content = pageCalendar();
   else if (state.view === 'attendance') content = pageAttendance();
   else if (state.view === 'members') content = pageMembers();
+  else if (state.view === 'formation') content = pageFormation();
   else if (state.view === 'organization') content = pageOrganization();
   else if (state.view === 'reports') content = pageReports();
   else if (state.view === 'logs') content = pageLogs();
@@ -1234,6 +1276,15 @@ async function handleClick(event) {
       render();
     }
     else if (action === 'mark-one') await markAttendance([button.dataset.id], 'MANUAL');
+    else if (action === 'save-attendance') {
+      if (!canAttend() || !attendanceControls().manualEnabled) throw new Error('Không có quyền ghi nhận thủ công.');
+      const row=button.closest('tr');
+      const status=row.querySelector('.attendance-status').value;
+      const late=status==='PRESENT'?Number(row.querySelector('.attendance-late').value||0):0;
+      const note=row.querySelector('.attendance-note').value.trim()||null;
+      await requireResult(state.client.rpc('set_attendance_status',{p_unit_id:state.unit.id,p_member_id:button.dataset.id,p_day:state.day,p_status:status,p_late_minutes:late,p_note:note}));
+      await loadData();render();notify('Đã lưu trạng thái điểm danh.','success');
+    }
     else if (action === 'undo-one') {
       if (!canManage()) throw new Error('Chỉ ADMIN mới được hủy điểm danh.');
       if (window.confirm('Hủy lượt điểm danh của thành viên này trong ngày đã chọn?')) {
@@ -1292,6 +1343,7 @@ async function handleSubmit(event) {
   if (submit) submit.disabled = true;
   try {
     if (form.id === 'login-form') await signInClassManager(form);
+    else if (form.id === 'activity-record-form') await saveActivityRecord(form);
     else if (form.id === 'member-import-form') await importMembersFromExcel(form);
     else if (form.id === 'member-photo-import-form') await importMemberPhotos(form);
     else if (form.id === 'admin-password-form') await saveAdminPassword(form);
