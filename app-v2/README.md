@@ -1,8 +1,8 @@
 # Web App điểm danh TNTT – Supabase / PostgreSQL
 
-Đây là ứng dụng Web App mới, mã nguồn được duy trì trực tiếp trong repository này tại `app-v2/`. Trang GitHub Pages chính sẽ mở ứng dụng tại:
+Đây là ứng dụng Web App mới, mã nguồn được duy trì trực tiếp trong repository này tại `app-v2/`. Trang GitHub Pages chính chuyển tới ứng dụng tại:
 
-`https://pqt399-maker.github.io/diem-danh-tntt/app-v2/`
+`https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/`
 
 ## Kiến trúc
 
@@ -22,7 +22,7 @@
    - `202612110003_app_api_and_media.sql`
    - `202612110004_admin_catalog_and_staff.sql`
 3. Trong Authentication > Providers, bật Google và cấu hình OAuth callback theo hướng dẫn của Supabase.
-4. Thêm URL trang GitHub Pages của ứng dụng vào Authentication > URL Configuration. URL ứng dụng là `https://pqt399-maker.github.io/diem-danh-tntt/app-v2/`.
+4. Thêm URL trang GitHub Pages của ứng dụng vào Authentication > URL Configuration. URL ứng dụng là `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/`.
 5. Tạo một dòng trong `public.units`, lưu lại UUID trả về.
 6. Đăng nhập Supabase Auth một lần bằng tài khoản quản trị chính `pqtuan399@gmail.com`; lấy UUID người dùng trong Authentication > Users.
 7. Thêm quyền ADMIN đầu tiên vào `public.staff_permissions` bằng UUID đơn vị, UUID người dùng và email `pqtuan399@gmail.com`. Hướng dẫn SQL nằm trong `../supabase/README.md`.
