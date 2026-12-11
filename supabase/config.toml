@@ -1,0 +1,4 @@
+project_id = "dyhymhhfsgzwglhacqng"
+
+[functions.manage-class-manager]
+verify_jwt = true
