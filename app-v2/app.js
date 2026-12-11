@@ -641,20 +641,28 @@ function pageReports() {
   const monthAttendance = state.attendance.filter((row) => row.attendance_day.startsWith(state.month));
   const active = state.members.filter((member) => member.active);
   const days = Array.from(new Set(monthAttendance.map((row) => row.attendance_day))).sort();
+  const present=monthAttendance.filter(row=>(row.status||'PRESENT')==='PRESENT');
+  const excused=monthAttendance.filter(row=>row.status==='EXCUSED');
+  const unexcused=monthAttendance.filter(row=>row.status==='UNEXCUSED');
+  const late=present.filter(row=>Number(row.late_minutes||0)>0);
   const rows = active.map((member) => {
-    const count = monthAttendance.filter((row) => row.member_id === member.id).length;
+    const memberRows=monthAttendance.filter(row=>row.member_id===member.id);
+    const count=memberRows.filter(row=>(row.status||'PRESENT')==='PRESENT').length;
+    const p=memberRows.filter(row=>row.status==='EXCUSED').length;
+    const x=memberRows.filter(row=>row.status==='UNEXCUSED').length;
+    const l=memberRows.filter(row=>Number(row.late_minutes||0)>0).length;
     return '<tr><td><b>' + text(member.name) + '</b><small>' + text(member.id) + '</small></td><td>' + text(member.class_name) +
-      '</td><td class="number-cell">' + count + '</td><td class="number-cell">' + days.length + '</td></tr>';
+      '</td><td class="number-cell">' + count + '</td><td class="number-cell">' + p + '</td><td class="number-cell">' + x + '</td><td class="number-cell">' + l + '</td></tr>';
   }).join('');
-  return '<section class="page-intro"><div><p class="eyebrow">TỔNG HỢP DỮ LIỆU</p><h1>Báo cáo tháng</h1><p class="muted">Tổng hợp theo dữ liệu điểm danh lưu trong PostgreSQL.</p></div>' +
+  return '<section class="page-intro"><div><p class="eyebrow">TỔNG HỢP DỮ LIỆU</p><h1>Báo cáo chuyên cần</h1><p class="muted">Tổng hợp Có / P / X và số lượt đi trễ theo tháng.</p></div>' +
     '<label class="date-field">Chọn tháng <input type="month" id="report-month" value="' + escapeHtml(state.month) + '"></label></section>' +
-    '<section class="metric-grid">' + metric('Thành viên hoạt động', active.length, 'Theo danh sách hiện tại', 'blue') +
-    metric('Lượt có mặt', monthAttendance.length, 'Tổng số lượt ghi nhận trong tháng', 'green') +
-    metric('Ngày có điểm danh', days.length, 'Ngày có dữ liệu trong tháng', 'purple') +
-    metric('Bình quân / ngày', days.length ? (monthAttendance.length / days.length).toFixed(1) : '0', 'Lượt ghi nhận', 'amber') +
-    '</section><section class="panel"><div class="panel-heading"><div><h2>Chi tiết theo thành viên</h2><p class="muted">Dữ liệu tháng ' + text(state.month) + '.</p></div></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Lượt có mặt</th><th>Số ngày có dữ liệu</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="4" class="empty-cell">Chưa có thành viên.</td></tr>') +
+    '<section class="metric-grid">' + metric('Có mặt', present.length, 'Gồm cả lượt đi trễ', 'green') +
+    metric('Vắng có phép · P', excused.length, 'Có xin phép', 'blue') +
+    metric('Vắng không phép · X', unexcused.length, 'Không có phép', 'amber') +
+    metric('Đi trễ', late.length, 'Lượt có ghi số phút trễ', 'purple') +
+    '</section><section class="panel"><div class="panel-heading"><div><h2>Chi tiết theo đoàn sinh</h2><p class="muted">Dữ liệu tháng ' + text(state.month) + '. Có ' + days.length + ' ngày có ghi nhận.</p></div></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Đoàn sinh</th><th>Lớp</th><th>Có</th><th>P</th><th>X</th><th>Đi trễ</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="6" class="empty-cell">Chưa có thành viên.</td></tr>') +
     '</tbody></table></div></section>';
 }
 
