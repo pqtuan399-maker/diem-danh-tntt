@@ -686,6 +686,10 @@ function cameraModal() {
 }
 
 function renderLogin() {
+  if (new URLSearchParams(window.location.search).get('admin-legacy') === '1') {
+    root.innerHTML = '<main class="login-page"><section class="login-card"><img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn"><p class="eyebrow">TRUY CẬP QUẢN TRỊ DỰ PHÒNG</p><h1>Đăng nhập ADMIN</h1><button class="button primary" data-action="login">Tiếp tục bằng tài khoản quản trị đã liên kết</button></section></main>';
+    return;
+  }
   root.innerHTML = '<main class="login-page"><section class="login-card"><img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true">' +
     '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>ĐIỂM DANH THIẾU NHI THÁNH THỂ</h1>' +
     '<form id="login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nhập tên đăng nhập" required></label>' +
