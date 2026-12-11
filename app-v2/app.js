@@ -135,6 +135,8 @@ async function signIn() {
 async function signOut() {
   stopScanner();
   if (state.realtime) { await state.client.removeChannel(state.realtime); state.realtime = null; }
+  if (state.syncTimer) { window.clearInterval(state.syncTimer); state.syncTimer = null; }
+  if (state.refreshHandler) { window.removeEventListener('focus', state.refreshHandler); state.refreshHandler = null; }
   await state.client.auth.signOut();
   state.session = null;
   state.context = null;
@@ -170,38 +172,55 @@ async function resolveUser() {
   }
 }
 
+async function fetchAllRows(queryFactory, pageSize = 1000) {
+  const rows = [];
+  let start = 0;
+  while (true) {
+    const result = await queryFactory().range(start, start + pageSize - 1);
+    if (result.error) throw result.error;
+    const page = result.data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    start += pageSize;
+  }
+  return rows;
+}
+
 async function loadData() {
   if (!state.client || !state.unit) return;
   const unitId = state.unit.id;
-  const yearStart = String(Number(state.month.slice(0, 4)) - 1) + '-01-01';
+  const [year, month] = state.month.split('-').map(Number);
+  const monthStart = state.month + '-01';
+  const monthEnd = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+
   const requests = {
-    members: state.client.from('members').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    attendance: state.client.from('attendance').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('attendance_day', { ascending: false }),
-    classes: state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    branches: state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
-    settings: state.client.from('unit_settings').select('settings').eq('unit_id', unitId).maybeSingle()
+    members: () => state.client.from('members').select('*').eq('unit_id', unitId).order('sort_order').order('name').order('id'),
+    attendance: () => state.client.from('attendance').select('*').eq('unit_id', unitId)
+      .gte('attendance_day', monthStart).lt('attendance_day', monthEnd)
+      .order('attendance_day', { ascending: false }).order('member_id'),
+    classes: () => state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    branches: () => state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
+    logs: () => state.client.from('attendance_logs').select('*').eq('unit_id', unitId).order('recorded_at', { ascending: false }).order('id', { ascending: false })
   };
-  if (state.unitPermission.role !== 'PHỤ HUYNH') {
-    requests.logs = state.client.from('attendance_logs').select('*').eq('unit_id', unitId).gte('attendance_day', yearStart).order('recorded_at', { ascending: false }).limit(1000);
-  }
-  if (canManage()) {
-    requests.staff = state.client.from('staff_permissions').select('*').eq('unit_id', unitId).order('role').order('email');
+  if (!canManage()) delete requests.staff;
+  else {
+    requests.staff = () => state.client.from('staff_permissions').select('*').eq('unit_id', unitId).order('role').order('email');
   }
 
-  const entries = Object.entries(requests);
-  const values = await Promise.all(entries.map(async ([key, query]) => {
-    const result = await query;
-    if (result.error) throw result.error;
-    return [key, result.data];
-  }));
+  const keys = Object.keys(requests);
+  const values = await Promise.all(keys.map(async (key) => [key, await fetchAllRows(requests[key])]));
   const data = Object.fromEntries(values);
+  const settingResult = await state.client.from('unit_settings').select('settings').eq('unit_id', unitId).maybeSingle();
+  if (settingResult.error) throw settingResult.error;
+
   state.members = data.members || [];
   state.attendance = data.attendance || [];
   state.classes = data.classes || [];
   state.branches = data.branches || [];
-  state.settings = data.settings?.settings || {};
-  state.logs = data.logs || [];
+  state.settings = settingResult.data?.settings || {};
+  state.logs = state.unitPermission.role === 'PHỤ HUYNH' ? [] : (data.logs || []);
   state.staffPermissions = data.staff || [];
+
   await Promise.all(state.members.map(async (member) => {
     member.photo_url = null;
     if (member.photo_path) {
@@ -894,6 +913,8 @@ async function handleChange(event) {
   try {
     if (target.id === 'attendance-day' || target.id === 'dashboard-day') {
       state.day = target.value;
+      state.month = target.value.slice(0, 7);
+      await loadData();
       render();
     } else if (target.id === 'report-month') {
       state.month = target.value;
@@ -972,6 +993,9 @@ async function start() {
   state.client.auth.onAuthStateChange((event, session) => {
     state.session = session;
     if (event === 'SIGNED_OUT') {
+      if (state.realtime) { state.client.removeChannel(state.realtime); state.realtime = null; }
+      if (state.syncTimer) { window.clearInterval(state.syncTimer); state.syncTimer = null; }
+      if (state.refreshHandler) { window.removeEventListener('focus', state.refreshHandler); state.refreshHandler = null; }
       state.context = null;
       state.unit = null;
       renderLogin();
