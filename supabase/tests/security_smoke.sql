@@ -15,6 +15,20 @@ insert into auth.users (id, email) values
   ('20000000-0000-0000-0000-000000000003', 'class-manager@gmail.com'),
   ('20000000-0000-0000-0000-000000000004', 'parent@gmail.com');
 
+do $
+begin
+  if not exists (
+    select 1 from public.staff_permissions
+    where unit_id = 'f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541'
+      and user_id = '20000000-0000-0000-0000-000000000001'
+      and role = 'ADMIN'
+      and active
+  ) then
+    raise exception 'The designated owner was not automatically provisioned as ADMIN';
+  end if;
+end
+$;
+
 insert into public.classes (unit_id, name, sort_order) values
   ('10000000-0000-0000-0000-000000000001', 'USI', 1),
   ('10000000-0000-0000-0000-000000000001', 'USII', 2);
