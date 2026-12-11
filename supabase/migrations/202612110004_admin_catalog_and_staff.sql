@@ -21,8 +21,9 @@ begin
     if auth.uid() is null then
         raise exception 'Authentication required' using errcode = '28000';
     end if;
-    if not public.has_unit_role(p_unit_id, array['ADMIN']::text[]) then
-        raise exception 'Only ADMIN can manage class and branch lists' using errcode = '42501';
+    if pg_catalog.lower(pg_catalog.btrim(coalesce(auth.jwt() ->> 'email', ''))) <> 'pqtuan399@gmail.com'
+       or not public.has_unit_role(p_unit_id, array['ADMIN']::text[]) then
+        raise exception 'Only the designated owner ADMIN can manage class and branch lists' using errcode = '42501';
     end if;
 
     v_name := nullif(pg_catalog.btrim(coalesce(p_name, '')), '');
