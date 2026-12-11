@@ -1,0 +1,50 @@
+name: Apply Supabase PostgreSQL migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type APPLY to run the SQL migrations against the configured Supabase project"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Verify database connection secret exists
+        shell: bash
+        run: |
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL."
+            exit 1
+          fi
+
+      - name: Apply SQL migrations in filename order
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying ${migration}"
+            psql "${SUPABASE_DB_URL}" --set ON_ERROR_STOP=1 --file "${migration}"
+          done
+
+      - name: Verify the TNTT unit was provisioned
+        shell: bash
+        run: |
+          psql "${SUPABASE_DB_URL}" --set ON_ERROR_STOP=1 --tuples-only --no-align \
+            --command "select id from public.units where slug = 'trinh-xuyen';"
