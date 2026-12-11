@@ -1,0 +1,9 @@
+{
+  "name": "tntt-attendance-app-v2",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "check": "node --check app.js"
+  }
+}
