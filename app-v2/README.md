@@ -30,7 +30,7 @@
 
 - Đăng nhập GitHub qua Supabase Auth và xác định vai trò từ PostgreSQL.
 - Dashboard theo dõi hiện diện và 5 Ngành TNTT.
-- Trang Cơ cấu Xứ đoàn tham chiếu độ tuổi, khẩu hiệu và hệ thống Đội – Chi đoàn – Phân đoàn – Ngành – Xứ đoàn theo Nội quy.
+- Trang Cơ cấu Xứ đoàn tham chiếu Điều 1–4, 13–16, 19–29 và 66 của Nội quy; thể hiện độ tuổi, khẩu hiệu, ba cấp thăng tiến, sĩ số Đội, hệ thống Đội – Chi đoàn – Phân đoàn – Ngành – Xứ đoàn và Ban Điều hành.
 - Điểm danh bằng QR camera, ảnh QR hoặc nhập thủ công.
 - Ngăn điểm danh trùng ở tầng cơ sở dữ liệu; ADMIN có thể hoàn tác và lưu nhật ký.
 - Quản lý hồ sơ thành viên, ảnh hồ sơ, trạng thái hoạt động và mã QR.
