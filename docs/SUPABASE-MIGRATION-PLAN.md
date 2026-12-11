@@ -30,7 +30,7 @@ The checked repository does not contain the Apps Script backend source or the or
 
 ### Phase 2 – full data contract
 
-Obtain and inspect the Apps Script backend and original frontend source. Map every stored field and operation to SQL, including member edits, staff permissions, settings, authentication, images, reports, print jobs, backup/restore.
+Obtain and inspect the Apps Script backend and original frontend source. Map every stored field and operation to SQL, including member edits, staff permissions, settings, authentication, images, reports, print jobs, backup/restore, and the owner-only Excel export.
 
 ### Phase 3 – Supabase integration
 
@@ -53,3 +53,10 @@ Run a pilot with a separate test unit/environment. After all acceptance tests pa
 - Class staff can operate only on members in their assigned class.
 - Parent role is read-only.
 - Undo is admin-only and leaves an audit event.
+
+
+## Excel policy (confirmed)
+
+Excel is not used as a database, synchronization target, or import mechanism. The only retained Excel feature is an on-demand XLSX snapshot export of Web App data, restricted at database level to pqtuan399@gmail.com with an active ADMIN permission for the selected unit.
+
+The RPC is public.export_unit_data(p_unit_id). The UI must hide the export action for every other identity, but the database function is the authoritative security boundary. Existing CSV/log export and Excel/Word import controls in the compiled legacy frontend must not be carried over as broad-access features. Replace them with the single owner-only multi-sheet XLSX export after the original frontend source is available.
