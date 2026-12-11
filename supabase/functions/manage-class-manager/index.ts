@@ -138,7 +138,7 @@ Deno.serve(async (request: Request) => {
       .from("staff_permissions")
       .select("user_id")
       .eq("unit_id", UNIT_ID)
-      .ilike("username", username)
+      .eq("username", username)
       .maybeSingle();
 
     if (usernameError) {
@@ -153,7 +153,7 @@ Deno.serve(async (request: Request) => {
       .from("staff_permissions")
       .select("user_id")
       .eq("unit_id", UNIT_ID)
-      .ilike("email", internalEmail)
+      .eq("email", internalEmail)
       .maybeSingle();
 
     if (emailError || existingEmail) {
