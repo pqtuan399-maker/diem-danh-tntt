@@ -9,6 +9,28 @@ values (
   'TNTT CI Test Unit'
 );
 
+do $branch_seed_check$
+declare
+  v_count integer;
+begin
+  select count(*) into v_count
+  from public.branches
+  where unit_id = 'f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541';
+
+  if v_count <> 5 then
+    raise exception 'Expected five official TNTT branches, found %', v_count;
+  end if;
+
+  if not exists (
+    select 1 from public.branches
+    where unit_id = 'f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541'
+      and name = 'HIỆP SĨ'
+  ) then
+    raise exception 'Official branch HIỆP SĨ is missing';
+  end if;
+end
+$branch_seed_check$;
+
 insert into auth.users (id, email) values
   ('20000000-0000-0000-0000-000000000001', 'github-owner-test@example.invalid'),
   ('20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co'),
