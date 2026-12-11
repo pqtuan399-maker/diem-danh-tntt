@@ -117,6 +117,56 @@ Deno.serve(async (request: Request) => {
     return response(400, { error: "Password must contain at least 12 characters." }, origin);
   }
 
+  if (action === "set_admin_password") {
+    if (username !== "admin") {
+      return response(400, { error: "The ADMIN username is fixed as admin." }, origin);
+    }
+    const { data: existingUsername, error: existingUsernameError } = await serviceClient
+      .from("staff_permissions")
+      .select("user_id")
+      .eq("unit_id", UNIT_ID)
+      .eq("username", username)
+      .maybeSingle();
+    if (existingUsernameError) {
+      return response(500, { error: "Unable to check the ADMIN username." }, origin);
+    }
+    if (existingUsername && existingUsername.user_id !== actor.id) {
+      return response(409, { error: "The ADMIN username is already assigned to another account." }, origin);
+    }
+
+    const internalEmail = username + "@" + INTERNAL_EMAIL_DOMAIN;
+    const { error: permissionUpdateError } = await serviceClient
+      .from("staff_permissions")
+      .update({ username })
+      .eq("unit_id", UNIT_ID)
+      .eq("user_id", actor.id)
+      .eq("role", "ADMIN")
+      .eq("active", true);
+    if (permissionUpdateError) {
+      return response(500, { error: "Unable to save the ADMIN username." }, origin);
+    }
+
+    const { error: authUpdateError } = await serviceClient.auth.admin.updateUserById(actor.id, {
+      email: internalEmail,
+      password,
+      email_confirm: true,
+    });
+    if (authUpdateError) {
+      await serviceClient.from("staff_permissions")
+        .update({ username: null })
+        .eq("unit_id", UNIT_ID)
+        .eq("user_id", actor.id)
+        .eq("role", "ADMIN");
+      return response(400, { error: authUpdateError.message }, origin);
+    }
+
+    return response(200, {
+      success: true,
+      username,
+      message: "The designated owner account now supports username and password sign-in.",
+    }, origin);
+  }
+
   if (action === "create") {
     const className = String(payload.class_name ?? "").trim();
     if (!className) {
