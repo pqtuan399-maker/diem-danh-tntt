@@ -10,23 +10,39 @@ values (
 );
 
 insert into auth.users (id, email) values
-  ('20000000-0000-0000-0000-000000000001', 'pqtuan399@gmail.com'),
+  ('20000000-0000-0000-0000-000000000001', 'github-owner-test@example.invalid'),
   ('20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co'),
   ('20000000-0000-0000-0000-000000000003', 'parent@gmail.com');
 
-do $$
+insert into auth.identities (provider_id, user_id, identity_data, provider)
+values (
+  '337215555',
+  '20000000-0000-0000-0000-000000000001',
+  '{"sub":"337215555","user_name":"pqtuan399-maker"}'::jsonb,
+  'github'
+);
+
+-- Only the exact designated GitHub provider ID can claim the owner role.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000001","app_metadata":{"provider":"github"}}', true);
+select public.claim_github_owner();
+reset role;
+
+do $
 begin
   if not exists (
     select 1 from public.staff_permissions
     where unit_id = 'f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541'
       and user_id = '20000000-0000-0000-0000-000000000001'
+      and email = 'github:337215555'
       and role = 'ADMIN'
       and active
   ) then
-    raise exception 'The designated owner was not automatically provisioned as ADMIN';
+    raise exception 'The designated GitHub identity was not provisioned as ADMIN';
   end if;
 end
-$$;
+$;
 
 insert into public.classes (unit_id, name, sort_order) values
   ('10000000-0000-0000-0000-000000000001', 'USI', 1),
@@ -40,7 +56,7 @@ insert into public.members (unit_id, id, name, class_name, branch) values
   ('10000000-0000-0000-0000-000000000001', 'MEMBER-B', 'Member B', 'USII', 'CHIÊN CON');
 
 insert into public.staff_permissions (unit_id, user_id, email, username, role, class_name, active) values
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'pqtuan399@gmail.com', null, 'ADMIN', null, true),
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'github:337215555', null, 'ADMIN', null, true),
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co', 'manager-us1', 'PHỤ TRÁCH LỚP', 'USI', true),
   ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'parent@gmail.com', null, 'PHỤ HUYNH', null, true);
 
@@ -64,7 +80,7 @@ set local role authenticated;
 
 -- Owner ADMIN: context, duplicate-safe mark, export and audited undo.
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000001","email":"pqtuan399@gmail.com"}', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000001","email":"github-owner-test@example.invalid"}', true);
 
 do $$
 declare
@@ -73,8 +89,9 @@ declare
   v_export jsonb;
 begin
   v_context := public.get_my_context();
-  if v_context ->> 'email' <> 'pqtuan399@gmail.com' then
-    raise exception 'Owner context returned an unexpected email';
+  if v_context ->> 'is_owner' <> 'true'
+     or v_context ->> 'github_login' <> 'pqtuan399-maker' then
+    raise exception 'Owner context did not recognize the designated GitHub account';
   end if;
 
   v_result := public.mark_attendance(
@@ -123,6 +140,18 @@ declare
   v_context jsonb;
 begin
   v_context := public.get_my_context();
+  if v_context ->> 'is_owner' <> 'false' then
+    raise exception 'A class manager was incorrectly identified as the owner';
+  end if;
+
+  begin
+    perform public.claim_github_owner();
+    raise exception 'A class manager unexpectedly claimed the owner account';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+
   if v_context ->> 'username' <> 'manager-us1' then
     raise exception 'The username/password account context did not return its username';
   end if;
