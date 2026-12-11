@@ -243,7 +243,7 @@ function header() {
   const exportButton = isOwnerAdmin()
     ? '<button class="button export-button" data-action="export-xlsx">↓ Xuất Excel dữ liệu</button>'
     : '';
-  return '<header class="topbar"><div class="brand"><div class="brand-mark small">TNTT</div><div><b>ĐIỂM DANH TNTT</b><small>' +
+  return '<header class="topbar"><div class="brand">' + (state.logoUrl ? '<img class="brand-logo" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<div class="brand-mark small">TNTT</div>') + '<div><b>ĐIỂM DANH TNTT</b><small>' +
     text(state.unit?.name) + '</small></div></div><div class="top-actions">' + exportButton +
     '<div class="user-chip"><span class="user-dot"></span><span>' + text(state.context?.email) +
     '<small>' + roleLabel(state.unitPermission?.role) + '</small></span></div>' +
