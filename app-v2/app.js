@@ -29,6 +29,7 @@ const state = {
   settings: {},
   members: [],
   attendance: [],
+  liturgicalDays: [],
   logs: [],
   classes: [],
   branches: [],
@@ -254,6 +255,7 @@ async function loadData() {
     attendance: () => state.client.from('attendance').select('*').eq('unit_id', unitId)
       .gte('attendance_day', monthStart).lt('attendance_day', monthEnd)
       .order('attendance_day', { ascending: false }).order('member_id'),
+    liturgicalDays: () => state.client.from('liturgical_days').select('*').gte('liturgical_day','2026-11-01').lte('liturgical_day','2027-12-31').order('liturgical_day'),
     classes: () => state.client.from('classes').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
     branches: () => state.client.from('branches').select('*').eq('unit_id', unitId).order('sort_order').order('name'),
     logs: () => state.client.from('attendance_logs').select('*').eq('unit_id', unitId).order('recorded_at', { ascending: false }).order('id', { ascending: false })
@@ -271,6 +273,7 @@ async function loadData() {
 
   state.members = data.members || [];
   state.attendance = data.attendance || [];
+  state.liturgicalDays = data.liturgicalDays || [];
   state.classes = data.classes || [];
   state.branches = data.branches || [];
   state.settings = settingResult.data?.settings || {};
@@ -499,26 +502,39 @@ function pageCalendar() {
   const labels = ['T2','T3','T4','T5','T6','T7','CN'];
   const monthNames = ['Tháng Một','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Mười Hai'];
   const mode = state.calendarMode || 'month';
+  const dayMap = new Map((state.liturgicalDays||[]).map(row=>[row.liturgical_day,row]));
+  const selectedLiturgical = dayMap.get(state.day);
   const cells = [];
   for (let i=0;i<offset;i++) cells.push('<span class="calendar-empty"></span>');
   for (let d=1;d<=count;d++) {
     const iso=year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0');
     const selected=iso===state.day, today=iso===dateInVietnam();
     const n=state.attendance.filter(row=>row.attendance_day===iso).length;
-    cells.push('<button class="calendar-day '+(selected?'selected ':'')+(today?'today':'')+'" data-calendar-day="'+iso+'"><b>'+d+'</b>'+(n?'<small>'+n+' lượt</small>':'')+'</button>');
+    const lit=dayMap.get(iso);
+    const color=String(lit?.liturgical_color||'').toLocaleLowerCase('vi');
+    const tone=color.includes('trắng')?'white':color.includes('tím')?'purple':color.includes('đỏ')?'red':color.includes('xanh')?'green':color.includes('hồng')?'pink':'';
+    cells.push('<button class="calendar-day '+(selected?'selected ':'')+(today?'today ':'')+(lit?'has-liturgy ':'')+'" data-calendar-day="'+iso+'"><b>'+d+'</b>'+(lit?'<span class="liturgical-dot '+tone+'"></span><small>'+escapeHtml((lit.liturgical_title||'').slice(0,34))+'</small>':'')+(n?'<small>'+n+' lượt điểm danh</small>':'')+'</button>');
   }
   const grid='<div class="calendar-grid">'+labels.map(x=>'<span class="calendar-weekday">'+x+'</span>').join('')+cells.join('')+'</div>';
   const weekStart=(()=>{const d=new Date(state.day+'T00:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d;})();
-  const week=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return '<button class="calendar-day '+(iso===state.day?'selected':'')+'" data-calendar-day="'+iso+'"><b>'+d.getDate()+'</b><small>'+labels[i]+'</small></button>';}).join('');
+  const week=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const lit=dayMap.get(iso);return '<button class="calendar-day '+(iso===state.day?'selected':'')+'" data-calendar-day="'+iso+'"><b>'+d.getDate()+'</b><small>'+labels[i]+'</small>'+(lit?'<small>'+escapeHtml((lit.liturgical_title||'').slice(0,34))+'</small>':'')+'</button>';}).join('');
   const yearGrid=monthNames.map((n,i)=>'<button class="calendar-month-card" data-action="calendar-pick-month" data-month="'+year+'-'+String(i+1).padStart(2,'0')+'"><b>'+n+'</b><small>'+year+'</small></button>').join('');
   const detail='<div class="calendar-selected-day"><span>'+new Date(state.day+'T00:00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span><strong>'+state.day+'</strong><p>Ngày được chọn để liên kết với điểm danh.</p></div>';
+  const liturgicalDetail=selectedLiturgical
+    ? '<section class="liturgical-detail"><div class="liturgical-detail-head"><div><p class="eyebrow">LỊCH PHỤNG VỤ TGP HÀ NỘI</p><h3>'+text(selectedLiturgical.liturgical_title,'Ngày phụng vụ')+'</h3></div><span class="liturgical-color-tag">'+text(selectedLiturgical.liturgical_color,'Chưa ghi màu')+'</span></div>' +
+      (selectedLiturgical.liturgical_rank?'<p><b>Bậc lễ:</b> '+text(selectedLiturgical.liturgical_rank)+'</p>':'')+
+      (selectedLiturgical.readings?'<p><b>Bài đọc:</b> '+text(selectedLiturgical.readings)+'</p>':'')+
+      (selectedLiturgical.notes?'<details><summary>Ghi chú phụng vụ và mục vụ</summary><p class="liturgical-notes">'+escapeHtml(selectedLiturgical.notes).replace(/\n/g,'<br>')+'</p></details>':'')+
+      '</section>'
+    : '<section class="liturgical-detail empty"><b>Chưa có dữ liệu phụng vụ cho ngày này.</b><p>Ngày này chưa nằm trong phần lịch đã được TGP Hà Nội công bố hoặc chưa đồng bộ.</p></section>';
   const body=mode==='year'?'<div class="calendar-year-grid">'+yearGrid+'</div>':mode==='week'?'<div class="calendar-week-grid">'+week+'</div>':mode==='day'?detail:grid;
-  return '<section class="page-intro"><div><p class="eyebrow">PHỤNG VỤ TỔNG GIÁO PHẬN HÀ NỘI</p><h1>Lịch phụng vụ</h1><p class="muted">Lịch thu nhỏ theo ngày, tuần, tháng và năm. Chọn ngày để mở điểm danh đúng ngày đó.</p></div><button class="button secondary" data-action="calendar-today">Hôm nay</button></section>'+
+  const syncButton=canManage()?'<button class="button secondary" data-action="sync-liturgical-calendar">Đồng bộ dữ liệu lịch TGP</button>':'';
+  return '<section class="page-intro"><div><p class="eyebrow">PHỤNG VỤ TỔNG GIÁO PHẬN HÀ NỘI</p><h1>Lịch phụng vụ</h1><p class="muted">Lịch thu nhỏ theo ngày, tuần, tháng và năm; dữ liệu ngày lễ, bậc lễ, màu phụng vụ và bài đọc được lưu ngay trong ứng dụng.</p></div><div class="toolbar-actions"><button class="button secondary" data-action="calendar-today">Hôm nay</button>'+syncButton+'</div></section>'+
     '<section class="panel calendar-panel"><div class="calendar-toolbar"><button class="icon-button" data-action="calendar-prev">‹</button><div><h2>'+monthNames[month-1]+' '+year+'</h2><p class="muted">Ngày đang chọn: '+state.day+'</p></div><button class="icon-button" data-action="calendar-next">›</button></div>'+
     '<div class="calendar-modes">'+[['day','Ngày'],['week','Tuần'],['month','Tháng'],['year','Năm']].map(([k,v])=>'<button class="button '+(mode===k?'primary':'secondary')+'" data-action="calendar-mode" data-mode="'+k+'">'+v+'</button>').join('')+'</div>'+
     (mode==='year'?'<label class="calendar-month-select">Chọn năm <input id="calendar-year" type="number" min="2020" max="2100" value="'+year+'"></label>':'<label class="calendar-month-select">Chọn tháng <input id="calendar-month" type="month" value="'+state.month+'"></label>')+
-    body+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
-    '<section class="panel calendar-source"><p class="eyebrow">NGUỒN LỊCH CHÍNH THỨC</p><h2>Lịch Công giáo 2026–2027 · Tổng Giáo phận Hà Nội</h2><p class="muted">Lịch tháng và ngày đang được dùng để chọn ngày điểm danh. Phần chi tiết tên lễ, bậc lễ, màu phụng vụ và bài đọc sẽ được đồng bộ từ từng trang tháng chính thức ở bước tiếp theo.</p><a class="button secondary" href="https://www.tonggiaophanhanoi.org/lich-cong-giao-2026-2027/" target="_blank" rel="noopener noreferrer">Mở lịch TGP Hà Nội ↗</a></section>';
+    body+liturgicalDetail+'<div class="calendar-selection"><div><small>NGÀY ĐÃ CHỌN</small><strong>'+state.day+'</strong></div><button class="button primary" data-action="use-calendar-day">Điểm danh ngày này</button></div></section>'+
+    '<section class="panel calendar-source"><p class="eyebrow">DỮ LIỆU ĐÃ LƯU TRONG ỨNG DỤNG</p><h2>Lịch phụng vụ Tổng Giáo phận Hà Nội 2026–2027</h2><p class="muted">Lịch được đồng bộ từ các trang tháng chính thức và lưu trong cơ sở dữ liệu của ứng dụng; không cần mở trang nguồn để xem thông tin từng ngày. Ngày chưa được công bố sẽ để trống, không tự suy đoán.</p></section>';
 }
 
 function pageAttendance() {
@@ -1196,6 +1212,16 @@ async function handleClick(event) {
     else if (action === 'calendar-mode') { state.calendarMode = button.dataset.mode; render(); }
     else if (action === 'calendar-pick-month') { state.month = button.dataset.month; state.calendarMode = 'month'; render(); }
     else if (action === 'calendar-today') { state.day = dateInVietnam(); state.month = state.day.slice(0,7); render(); }
+    else if (action === 'sync-liturgical-calendar') {
+      if (!canManage()) throw new Error('Chỉ ADMIN mới được đồng bộ lịch.');
+      button.disabled = true; button.textContent = 'Đang lấy dữ liệu chính thức…';
+      const result = await state.client.functions.invoke('sync-liturgical-calendar',{body:{unit_id:state.unit.id}});
+      if(result.error) throw result.error;
+      await loadData(); render();
+      const imported=result.data?.imported??0;
+      const failed=(result.data?.failures||[]).length;
+      notify('Đã cập nhật '+imported+' ngày phụng vụ vào ứng dụng.'+(failed?' Có '+failed+' tháng cần kiểm tra.':''),'success');
+    }
     else if (action === 'use-calendar-day') { state.view = 'attendance'; render(); }
     else if (action === 'login') await signIn();
     else if (action === 'toggle-theme') toggleTheme();
