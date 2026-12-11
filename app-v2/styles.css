@@ -392,3 +392,23 @@ body,button,input,select,textarea{font-family:"Oswald",Arial,sans-serif}
 .scarf-chip.trang{background:#fff;color:#344154}
 .scarf-chip.khong-vien{background:var(--surface-soft);color:var(--text)}
 .scarf-table{min-width:780px}
+
+.calendar-day{position:relative;overflow:hidden;min-height:78px;padding:7px 3px}
+.calendar-day small{max-width:100%;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px}
+.calendar-day.has-liturgy{border-color:var(--line-strong)}
+.liturgical-dot{width:7px;height:7px;border-radius:50%;display:block;margin:1px auto}
+.liturgical-dot.white{background:#fff;border:1px solid #8993a2}
+.liturgical-dot.purple{background:#8054ad}
+.liturgical-dot.red{background:#c43e48}
+.liturgical-dot.green{background:#438d67}
+.liturgical-dot.pink{background:#e59ab5}
+.liturgical-detail{margin-top:16px;padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.liturgical-detail.empty{color:var(--muted);font-size:12px}
+.liturgical-detail h3{margin:0;color:var(--text-strong);font-size:18px}
+.liturgical-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.liturgical-color-tag{padding:5px 9px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:10px;font-weight:600;white-space:nowrap}
+.liturgical-detail p{font-size:12px;line-height:1.65;color:var(--text);margin:10px 0 0}
+.liturgical-detail details{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.liturgical-detail summary{font-size:11px;font-weight:600;cursor:pointer;color:var(--text-strong)}
+.liturgical-notes{white-space:normal}
+@media(max-width:560px){.calendar-day{min-height:58px;padding:5px 1px}.calendar-day small{font-size:7px}.liturgical-detail-head{flex-direction:column}.calendar-toolbar h2{font-size:16px}}
