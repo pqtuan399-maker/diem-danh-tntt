@@ -117,8 +117,6 @@ begin
     raise exception 'Class manager should read only one assigned-class member, got %', v_count;
   end if;
 
-  v_count := v_count;
-
   -- The assigned class manager may mark a member in their own class.
   v_count := 0;
   v_count := (public.mark_attendance(
