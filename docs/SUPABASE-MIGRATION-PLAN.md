@@ -57,6 +57,6 @@ Run a pilot with a separate test unit/environment. After all acceptance tests pa
 
 ## Excel policy (confirmed)
 
-Excel is not used as a database, synchronization target, or import mechanism. The only retained Excel feature is an on-demand XLSX snapshot export of Web App data, restricted at database level to pqtuan399@gmail.com with an active ADMIN permission for the selected unit.
+Excel is not used as a database, synchronization target, or import mechanism. The only retained Excel feature is an on-demand XLSX snapshot export of Web App data, restricted at database level to the GitHub Auth identity with provider ID 337215555 and an active ADMIN permission for the selected unit.
 
 The RPC is public.export_unit_data(p_unit_id). The UI must hide the export action for every other identity, but the database function is the authoritative security boundary. Existing CSV/log export and Excel/Word import controls in the compiled legacy frontend must not be carried over as broad-access features. Replace them with the single owner-only multi-sheet XLSX export after the original frontend source is available.
