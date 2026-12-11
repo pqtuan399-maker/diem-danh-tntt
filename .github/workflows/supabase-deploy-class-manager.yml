@@ -2,11 +2,6 @@ name: Deploy class manager authentication function
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'supabase/functions/manage-class-manager/**'
-      - '.github/workflows/supabase-deploy-class-manager.yml'
 
 permissions:
   contents: read
