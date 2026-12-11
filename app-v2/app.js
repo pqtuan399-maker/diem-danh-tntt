@@ -202,6 +202,18 @@ async function loadData() {
   state.settings = data.settings?.settings || {};
   state.logs = data.logs || [];
   state.staffPermissions = data.staff || [];
+  await Promise.all(state.members.map(async (member) => {
+    member.photo_url = null;
+    if (member.photo_path) {
+      const signed = await state.client.storage.from('tntt-private').createSignedUrl(member.photo_path, 3600);
+      if (!signed.error) member.photo_url = signed.data.signedUrl;
+    }
+  }));
+  state.logoUrl = null;
+  if (state.settings.logoPath) {
+    const signedLogo = await state.client.storage.from('tntt-private').createSignedUrl(state.settings.logoPath, 3600);
+    if (!signedLogo.error) state.logoUrl = signedLogo.data.signedUrl;
+  }
 }
 function pageTitle() {
   const titles = {
@@ -414,6 +426,9 @@ function pageAdmin() {
       '</select></label><button class="button primary" type="submit">Cấp quyền</button></form>'
       : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được cấp hoặc thay đổi quyền người dùng.</p>') +
     '</section></div>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Logo xứ đoàn</h2><p class="muted">Ảnh logo được lưu trong kho riêng tư của Supabase.</p></div></div>' +
+    '<form id="logo-form" class="inline-form"><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button secondary" type="submit">Cập nhật logo</button></form>' +
+    (state.logoUrl ? '<img class="admin-logo-preview" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<p class="muted">Chưa có logo được tải lên.</p>') + '</section>' +
     '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Danh sách lớp</h2><p class="muted">Quản lý nhóm lớp của xứ đoàn.</p></div></div>' +
     (ownerOnly ? '<form id="class-form" class="inline-form"><input name="name" placeholder="Tên lớp mới" required><button class="button secondary" type="submit">Thêm lớp</button></form>' : '') +
     '<div class="table-wrap"><table><thead><tr><th>Lớp</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
@@ -448,6 +463,7 @@ function memberModal() {
     input('Số điện thoại','phone',member.phone,'tel') +
     input('Cấp HT','ht_level',member.ht_level,'number') +
     input('Ngành HT','ht_branch',member.ht_branch) +
+    '<label class="photo-field">Ảnh thành viên' + (member.photo_url ? '<img class="photo-preview" src="' + escapeHtml(member.photo_url) + '" alt="Ảnh thành viên hiện tại">' : '') + '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
     '<div class="form-footer"><button type="button" class="button secondary" data-action="close-modal">Hủy</button><button class="button primary" type="submit">Lưu thành viên</button></div></form></section></div>';
 }
 
@@ -616,9 +632,20 @@ async function saveMember(form) {
     phone: data.get('phone') || null,
     ht_level: data.get('ht_level') ? Number(data.get('ht_level')) : null,
     ht_branch: data.get('ht_branch') || null,
-    active: state.editingMember?.active !== false
+    active: state.editingMember?.active !== false,
+    photo_path: state.editingMember?.photo_path || null
   };
   if (!member.name) throw new Error('Vui lòng nhập họ tên thành viên.');
+  const photoFile = data.get('photo');
+  if (photoFile && photoFile.size) {
+    if (photoFile.size > 5 * 1024 * 1024) throw new Error('Ảnh thành viên tối đa 5 MB.');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(photoFile.type)) throw new Error('Ảnh chỉ nhận JPG, PNG hoặc WEBP.');
+    const extension = photoFile.type === 'image/png' ? 'png' : (photoFile.type === 'image/webp' ? 'webp' : 'jpg');
+    const photoPath = state.unit.id + '/members/' + member.id + '/' + Date.now() + '.' + extension;
+    const uploaded = await state.client.storage.from('tntt-private').upload(photoPath, photoFile, { upsert: false, contentType: photoFile.type });
+    if (uploaded.error) throw uploaded.error;
+    member.photo_path = photoPath;
+  }
   await requireResult(state.client.rpc('upsert_member', { p_unit_id: state.unit.id, p_member: member }));
   state.modal = '';
   state.editingMember = null;
@@ -666,6 +693,23 @@ async function saveStaff(form) {
   }));
   notify('Đã cấp quyền cho ' + result.email + '. Người đó cần đăng nhập lại để nhận quyền.', 'success');
   form.reset();
+}
+
+async function saveLogo(form) {
+  if (!canManage()) throw new Error('Chỉ ADMIN mới được cập nhật logo.');
+  const file = new FormData(form).get('logo');
+  if (!file || !file.size) throw new Error('Chọn một ảnh logo.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Logo tối đa 5 MB.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Logo chỉ nhận JPG, PNG hoặc WEBP.');
+  const extension = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
+  const path = state.unit.id + '/logo/' + Date.now() + '.' + extension;
+  const uploaded = await state.client.storage.from('tntt-private').upload(path, file, { upsert: false, contentType: file.type });
+  if (uploaded.error) throw uploaded.error;
+  const settings = Object.assign({}, state.settings, { logoPath: path });
+  await requireResult(state.client.rpc('save_unit_settings', { p_unit_id: state.unit.id, p_settings: settings }));
+  await loadData();
+  render();
+  notify('Đã cập nhật logo xứ đoàn.', 'success');
 }
 
 async function saveCatalog(form, catalog) {
@@ -837,6 +881,7 @@ async function handleSubmit(event) {
     else if (form.id === 'staff-form') await saveStaff(form);
     else if (form.id === 'class-form') await saveCatalog(form, 'classes');
     else if (form.id === 'branch-form') await saveCatalog(form, 'branches');
+    else if (form.id === 'logo-form') await saveLogo(form);
   } catch (error) {
     notify(supabaseError(error), 'error');
   } finally {
