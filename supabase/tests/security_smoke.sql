@@ -11,9 +11,8 @@ values (
 
 insert into auth.users (id, email) values
   ('20000000-0000-0000-0000-000000000001', 'pqtuan399@gmail.com'),
-  ('20000000-0000-0000-0000-000000000002', 'another-admin@gmail.com'),
-  ('20000000-0000-0000-0000-000000000003', 'class-manager@gmail.com'),
-  ('20000000-0000-0000-0000-000000000004', 'parent@gmail.com');
+  ('20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co'),
+  ('20000000-0000-0000-0000-000000000003', 'parent@gmail.com');
 
 do $$
 begin
@@ -40,11 +39,10 @@ insert into public.members (unit_id, id, name, class_name, branch) values
   ('10000000-0000-0000-0000-000000000001', 'MEMBER-A', 'Member A', 'USI', 'CHIÊN CON'),
   ('10000000-0000-0000-0000-000000000001', 'MEMBER-B', 'Member B', 'USII', 'CHIÊN CON');
 
-insert into public.staff_permissions (unit_id, user_id, email, role, class_name, active) values
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'pqtuan399@gmail.com', 'ADMIN', null, true),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'another-admin@gmail.com', 'ADMIN', null, true),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'class-manager@gmail.com', 'PHỤ TRÁCH LỚP', 'USI', true),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004', 'parent@gmail.com', 'PHỤ HUYNH', null, true);
+insert into public.staff_permissions (unit_id, user_id, email, username, role, class_name, active) values
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'pqtuan399@gmail.com', null, 'ADMIN', null, true),
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co', 'manager-us1', 'PHỤ TRÁCH LỚP', 'USI', true),
+  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003', 'parent@gmail.com', null, 'PHỤ HUYNH', null, true);
 
 set local role authenticated;
 
@@ -99,25 +97,25 @@ begin
 end
 $$;
 
--- A different account with ADMIN role must not be able to export the full workbook.
-select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","email":"another-admin@gmail.com"}', true);
-
+-- Only the designated owner may hold ADMIN. A class-manager account cannot promote itself.
 do $$
 begin
   begin
-    perform public.export_unit_data('10000000-0000-0000-0000-000000000001');
-    raise exception 'A non-owner ADMIN unexpectedly exported the complete dataset';
+    update public.staff_permissions
+    set role = 'ADMIN'
+    where unit_id = '10000000-0000-0000-0000-000000000001'
+      and user_id = '20000000-0000-0000-0000-000000000002';
+    raise exception 'A class manager unexpectedly became ADMIN';
   exception
-    when insufficient_privilege then
+    when check_violation then
       null;
   end;
 end
 $$;
 
 -- Class manager sees only their assigned class and cannot mark outside it.
-select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000003', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000003","email":"class-manager@gmail.com"}', true);
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","email":"manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co","user_metadata":{"tntt_username":"manager-us1"}}', true);
 
 do $$
 declare
@@ -159,8 +157,8 @@ end
 $$;
 
 -- Parent sees read-only data and cannot mark attendance or export.
-select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000004', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","email":"parent@gmail.com"}', true);
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000003","email":"parent@gmail.com"}', true);
 
 do $$
 declare
