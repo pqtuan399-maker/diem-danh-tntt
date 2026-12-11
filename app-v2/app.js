@@ -354,13 +354,18 @@ function pageDashboard() {
   const todayRows = state.attendance.filter((row) => row.attendance_day === state.day);
   const activeMembers = state.members.filter((member) => member.active);
   const uiText = state.settings?.uiText || {};
-  const presentIds = new Set(todayRows.map((row) => row.member_id));
-  const absent = Math.max(0, activeMembers.length - presentIds.size);
+  const presentRows = todayRows.filter(row => (row.status || 'PRESENT') === 'PRESENT');
+  const presentIds = new Set(presentRows.map((row) => row.member_id));
+  const excusedCount = todayRows.filter(row => row.status === 'EXCUSED').length;
+  const unexcusedCount = todayRows.filter(row => row.status === 'UNEXCUSED').length;
+  const lateCount = todayRows.filter(row => Number(row.late_minutes || 0) > 0).length;
   const rate = activeMembers.length ? Math.round(presentIds.size / activeMembers.length * 100) : 0;
   const recent = todayRows.slice(0, 8).map((row) => {
     const member = state.members.find((item) => item.id === row.member_id);
+    const status=row.status||'PRESENT';
+    const tone=status==='PRESENT'?'success':status==='EXCUSED'?'warning':'danger';
     return '<tr><td><b>' + text(member?.name) + '</b><small>' + text(row.member_id) + '</small></td>' +
-      '<td>' + text(member?.class_name) + '</td><td><span class="pill success">Có mặt</span></td>' +
+      '<td>' + text(member?.class_name) + '</td><td><span class="pill '+tone+'">' + text(attendanceStatusLabel(status)) + '</span>'+(row.late_minutes?'<small>Trễ '+row.late_minutes+' phút</small>':'')+'</td>' +
       '<td>' + text(new Date(row.recorded_at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' })) + '</td></tr>';
   }).join('');
   const branchCards = BRANCH_PROFILES.map((profile) => {
@@ -378,9 +383,9 @@ function pageDashboard() {
     '<button class="button welcome-secondary" data-view="organization">Xem cơ cấu xứ đoàn →</button></div></section>' +
     '<section class="metric-grid">' +
     metric('Đoàn sinh hoạt động', activeMembers.length, 'Hồ sơ đang sinh hoạt', 'blue') +
-    metric('Có mặt hôm nay', presentIds.size, 'Đã ghi nhận trong ngày', 'green') +
-    metric('Chưa điểm danh', absent, 'Trong danh sách đang hoạt động', 'amber') +
-    metric('Tỷ lệ hiện diện', rate + '%', 'Theo ngày đang chọn', 'purple') +
+    metric('Có mặt', presentIds.size, 'Tỷ lệ hiện diện '+rate+'%', 'green') +
+    metric('Vắng có phép · P', excusedCount, 'Có xin phép', 'amber') +
+    metric('Vắng không phép · X', unexcusedCount, lateCount+' đoàn sinh đi trễ', 'purple') +
     '</section>' +
     '<section class="section-heading"><div><p class="eyebrow">NĂM NGÀNH TNTT</p><h2>Hành trình thăng tiến</h2><p class="muted">Độ tuổi và khẩu hiệu theo Nội quy Thiếu Nhi Thánh Thể Việt Nam.</p></div><button class="button secondary" data-view="organization">Xem cơ cấu đầy đủ</button></section>' +
     '<section class="branch-grid">' + branchCards + '</section>' +
