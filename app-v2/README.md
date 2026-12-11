@@ -66,3 +66,13 @@ Still not production-ready:
 - Private member-photo/logo upload and full backup/recovery UI remain to be implemented.
 - The app is not deployed as the production root app; it is isolated under app-v2 to protect the current deployment.
 - All four SQL migrations and role flows still require live Supabase integration tests before cutover.
+
+
+## Automated validation
+
+GitHub Actions runs:
+- Node.js syntax check for the browser application.
+- PostgreSQL 16 migration smoke test for all four SQL migrations using minimal Supabase Auth/Storage test schemas.
+- SQL authorization smoke tests for owner export, duplicate attendance prevention, class-scoped manager access, successful in-class manager marking, and read-only parent access.
+
+The latest recorded run on this branch passed all steps. This is a PostgreSQL compatibility/security smoke test, not a live Supabase project acceptance test.
