@@ -1,6 +1,7 @@
+:import-placeholder{ }
 :root{
   color-scheme:light;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:"Oswald",Arial,sans-serif;
   font-synthesis:none;text-rendering:optimizeLegibility;
   --navy:#142b49;--navy-2:#203f63;--gold:#c6a15a;--gold-soft:#f4ead4;
   --bg:#f4f6f9;--surface:#fff;--surface-soft:#f8fafc;--surface-muted:#edf1f5;
@@ -19,6 +20,8 @@
   --sidebar:#0c1726;--sidebar-text:#c7d3e2;--sidebar-active:#243b56;
 }
 *{box-sizing:border-box}
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&display=swap");
+html,body,button,input,select,textarea{font-family:"Oswald",Arial,sans-serif}
 html,body{min-height:100%;scroll-behavior:smooth}
 body{margin:0;min-width:320px;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font:inherit}
@@ -45,8 +48,8 @@ a{color:var(--blue)}
 .login-method .muted{margin:0 0 12px}
 .login-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.15em}
 .login-divider:before,.login-divider:after{content:"";height:1px;background:var(--line);flex:1}
-.login-card #staff-login-form{text-align:left}
-.login-card #staff-login-form .button{width:100%;padding:13px}
+.login-card #login-form{text-align:left}
+.login-card #login-form .button{width:100%;padding:13px}
 .login-card .login-note{margin-top:17px}
 .brand-mark{width:72px;height:72px;display:grid;place-items:center;margin:0 auto 24px;border-radius:20px;background:var(--navy);color:#f5d58f;font-weight:900;letter-spacing:.08em;font-size:20px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .brand-mark.small{width:42px;height:42px;border-radius:13px;margin:0;font-size:13px;flex:none}
@@ -345,3 +348,36 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
   .brand{gap:7px}
   .brand-logo,.brand-mark.small{width:36px;height:36px}
 }
+
+/* Unified Oswald typography and compact liturgical calendar */
+:root{font-family:"Oswald",Arial,sans-serif}
+body,button,input,select,textarea{font-family:"Oswald",Arial,sans-serif}
+.calendar-panel{max-width:900px}
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;text-align:center;gap:12px}
+.calendar-toolbar .muted{margin:3px 0 0}
+.calendar-modes{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:18px 0 12px}
+.calendar-month-select{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:11px;margin:12px 0}
+.calendar-month-select input,.calendar-year-input input{width:auto}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.calendar-weekday{text-align:center;padding:8px 2px;color:var(--muted);font-size:10px;font-weight:700}
+.calendar-empty{min-height:54px}
+.calendar-day{min-height:62px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--text-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.calendar-day b{font-size:14px}
+.calendar-day small{font-size:8px;color:var(--muted);text-align:center}
+.calendar-day.today{border-color:var(--gold)}
+.calendar-day.selected{background:var(--navy);border-color:var(--navy);color:#fff}
+.calendar-day.selected small{color:#e4d2ae}
+.calendar-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.calendar-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.calendar-month-card{border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);padding:16px 8px;color:var(--text-strong);display:flex;flex-direction:column;gap:5px}
+.calendar-month-card b{font-size:12px}.calendar-month-card small{font-size:10px;color:var(--muted)}
+.calendar-selected-day{text-align:center;padding:30px 10px;background:var(--surface-soft);border-radius:12px}
+.calendar-selected-day span,.calendar-selected-day strong{display:block}
+.calendar-selected-day strong{font-size:27px;color:var(--text-strong);margin:8px 0}
+.calendar-selected-day p{font-size:11px;color:var(--muted);margin:0}
+.calendar-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.calendar-selection small,.calendar-selection strong{display:block}
+.calendar-selection small{font-size:8px;letter-spacing:.12em;color:var(--muted)}
+.calendar-selection strong{font-size:15px;color:var(--text-strong);margin-top:4px}
+.calendar-source{max-width:900px}
+@media(max-width:560px){.calendar-day{min-height:48px}.calendar-grid{gap:4px}.calendar-week-grid{gap:4px}.calendar-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-selection{align-items:stretch;flex-direction:column}.calendar-selection .button{width:100%}}
