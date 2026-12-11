@@ -455,8 +455,8 @@ function pageMembers() {
   const adminTools = canManage()
     ? '<button class="button primary" data-action="new-member">+ Thêm thành viên</button><button class="button secondary" data-action="print-all-qr">In thẻ QR</button>'
     : '<span class="hint-inline">Chỉ xem danh sách trong phạm vi được cấp.</span>';
-  return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Thành viên</h1><p class="muted">' + activeCount + ' thành viên đang sinh hoạt.</p></div></section>' +
-    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách thành viên</h2><p class="muted">Mã thành viên được dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
+  return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Đoàn sinh</h1><p class="muted">' + activeCount + ' đoàn sinh đang sinh hoạt.</p></div></section>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Danh sách đoàn sinh</h2><p class="muted">Mã đoàn sinh ổn định dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
     '<div class="filter-row"><input id="member-search" class="search-input" type="search" placeholder="Tìm tên, mã, lớp…" value="' + escapeHtml(state.search) + '">' +
     '<select id="class-filter"><option value="ALL">Tất cả lớp</option>' + state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '" ' + (state.classFilter === item.name ? 'selected' : '') + '>' + text(item.name) + '</option>').join('') + '</select></div>' +
     '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp</th><th>Ngành</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>' +
