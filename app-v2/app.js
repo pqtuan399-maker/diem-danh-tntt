@@ -10,11 +10,11 @@ const OWNER_GITHUB_LABEL = '@' + OWNER_GITHUB_LOGIN;
 const STAFF_LOGIN_DOMAIN = 'staff.dyhymhhfsgzwglhacqng.supabase.co';
 const APP_NAME = 'ĐIỂM DANH THIẾU NHI THÁNH THỂ';
 const BRANCH_PROFILES = [
-  { name:'CHIÊN CON', age:'4–6 tuổi', motto:'HIỀN LÀNH', desc:'Làm quen với nhà thờ, sinh hoạt cộng đoàn và các việc đạo đức.', tone:'sheep', teamSize:'7–10 em / Đội' },
-  { name:'ẤU NHI', age:'7–9 tuổi', motto:'NGOAN', desc:'Đào luyện đời sống cầu nguyện, nhân bản và sinh hoạt cộng đoàn.', tone:'junior', teamSize:'7–10 em / Đội' },
-  { name:'THIẾU NHI', age:'10–12 tuổi', motto:'HY SINH', desc:'Sống Lời Chúa và tập thực hành tinh thần hy sinh.', tone:'youth', teamSize:'7–10 em / Đội' },
-  { name:'NGHĨA SĨ', age:'13–15 tuổi', motto:'CHINH PHỤC', desc:'Đào luyện tinh thần dấn bước, trưởng thành và làm tông đồ.', tone:'senior', teamSize:'5–8 em / Đội' },
-  { name:'HIỆP SĨ', age:'16–18 tuổi', motto:'DẤN THÂN', desc:'Thăng tiến đời sống Kitô hữu và tinh thần dấn thân phục vụ.', tone:'knight', teamSize:'5–8 em / Đội' }
+  { name:'CHIÊN CON', age:'4–6 tuổi', motto:'HIỀN LÀNH', desc:'Làm quen với nhà thờ, sinh hoạt cộng đoàn và các việc đạo đức.', tone:'sheep', teamSize:'7–10 em / Đội', flagColor:'Hồng' },
+  { name:'ẤU NHI', age:'7–9 tuổi', motto:'NGOAN', desc:'Đào luyện đời sống cầu nguyện, nhân bản và sinh hoạt cộng đoàn.', tone:'junior', teamSize:'7–10 em / Đội', flagColor:'Xanh lá mạ' },
+  { name:'THIẾU NHI', age:'10–12 tuổi', motto:'HY SINH', desc:'Sống Lời Chúa và tập thực hành tinh thần hy sinh.', tone:'youth', teamSize:'7–10 em / Đội', flagColor:'Xanh dương' },
+  { name:'NGHĨA SĨ', age:'13–15 tuổi', motto:'CHINH PHỤC', desc:'Đào luyện tinh thần dấn bước, trưởng thành và làm tông đồ.', tone:'senior', teamSize:'5–8 em / Đội', flagColor:'Vàng' },
+  { name:'HIỆP SĨ', age:'16–18 tuổi', motto:'DẤN THÂN', desc:'Thăng tiến đời sống Kitô hữu và tinh thần dấn thân phục vụ.', tone:'knight', teamSize:'5–8 em / Đội', flagColor:'Nâu đất' }
 ];
 const THEME_STORAGE_KEY = 'tntt-web-theme';
 const $ = (selector, parent = document) => parent.querySelector(selector);
@@ -265,7 +265,7 @@ function pageTitle() {
   const titles = {
     dashboard: 'Tổng quan',
     attendance: 'Điểm danh',
-    members: 'Thành viên',
+    members: 'Đoàn sinh',
     reports: 'Báo cáo tháng',
     logs: 'Nhật ký điểm danh',
     organization: 'Cơ cấu Xứ đoàn',
@@ -326,7 +326,7 @@ function pageDashboard() {
     return '<article class="branch-card ' + profile.tone + '">' +
       '<div class="branch-card-top"><span class="branch-seal">' + branchInitial(profile.name) + '</span><span class="branch-age">' + profile.age + '</span></div>' +
       '<h3>' + profile.name + '</h3><p class="branch-motto">' + profile.motto + '</p>' +
-      '<div class="branch-card-bottom"><strong>' + count + '</strong><span>đoàn sinh hoạt động</span></div></article>';
+      '<div class="branch-card-bottom"><strong>' + count + '</strong><span>đoàn sinh hoạt động</span></div><div class="branch-card-meta">Cờ Đội: ' + profile.flagColor + '</div></article>';
   }).join('');
   return '<section class="welcome-panel"><div class="welcome-copy"><p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p>' +
     '<h1>Chào mừng trở lại!</h1><p>Quản lý sinh hoạt, điểm danh và hành trình thăng tiến của đoàn sinh trong một không gian thống nhất.</p>' +
@@ -364,7 +364,8 @@ function pageOrganization() {
     return '<article class="org-branch-card ' + profile.tone + '"><div class="org-branch-heading"><span class="branch-seal">' + branchInitial(profile.name) + '</span>' +
       '<div><p class="eyebrow">' + profile.age + '</p><h3>Ngành ' + profile.name.toLocaleLowerCase('vi') + '</h3></div><span class="org-count">' + members.length + '</span></div>' +
       '<p class="org-motto">“' + profile.motto + '”</p><p class="muted">' + profile.desc + '</p>' +
-      '<div class="org-branch-foot"><span>' + profile.teamSize + '</span><span>' + members.length + ' đoàn sinh</span></div></article>';
+      '<div class="org-ranks"><span>CẤP I</span><span>CẤP II</span><span>CẤP III</span></div>' +
+      '<div class="org-branch-foot"><span>' + profile.teamSize + '</span><span>Cờ Đội: ' + profile.flagColor + '</span><span>' + members.length + ' đoàn sinh</span></div></article>';
   }).join('');
   return '<section class="page-intro"><div><p class="eyebrow">TỔ CHỨC VÀ ĐIỀU HÀNH</p><h1>Cơ cấu Xứ đoàn</h1>' +
     '<p class="muted">Khung tổ chức được trình bày theo Nội quy Thiếu Nhi Thánh Thể Việt Nam.</p></div>' +
@@ -383,7 +384,7 @@ function pageOrganization() {
     '<div class="hierarchy-node"><span class="hierarchy-kicker">ĐƠN VỊ CĂN BẢN</span><strong>ĐỘI</strong><small>Đội trưởng · Đội phó · Số đoàn sinh theo từng ngành</small></div><div class="hierarchy-link"></div>' +
     '<div class="hierarchy-node members"><span class="hierarchy-kicker">THÀNH VIÊN</span><strong>ĐOÀN SINH</strong><small>Hồ sơ cá nhân · Ngành · Ngày sinh · QR điểm danh</small></div></div>' +
     '<div class="notice org-note">Lưu ý: “Lớp quản lý” trong phần mềm hiện tại được giữ như một danh mục vận hành riêng. Không tự xem Lớp là Đội, Chi đoàn hay Phân đoàn. Việc khai báo danh sách các cấp tổ chức thực tế sẽ được thực hiện ở bước cấu hình cơ cấu dữ liệu.</div></section>' +
-    '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 27–29</p><h2>Ban Điều hành Xứ đoàn</h2><p class="muted">Các chức vụ phong trào được tách biệt với quyền đăng nhập ứng dụng.</p></div></div>' +
+    '<section class="panel bylaw-source-panel"><div><p class="eyebrow">TÀI LIỆU THAM CHIẾU</p><h2>Nội quy Thiếu Nhi Thánh Thể Việt Nam</h2><p class="muted">Tham chiếu Điều 1–4, 13–16, 19–29 và 66. Phần mềm quản lý dữ liệu và hỗ trợ vận hành; không thay thế Nội quy, Nghi thức hoặc thẩm quyền điều hành của Xứ đoàn.</p></div><a class="button secondary" href="https://thieunhithanhthevn.net/noi-quy-thieu-nhi-thanh-the-viet-nam" target="_blank" rel="noopener noreferrer">Đọc Nội quy chính thức ↗</a></section>' + '<section class="panel"><div class="panel-heading"><div><p class="eyebrow">ĐIỀU 27–29</p><h2>Ban Điều hành Xứ đoàn</h2><p class="muted">Các chức vụ phong trào được tách biệt với quyền đăng nhập ứng dụng.</p></div></div>' +
     '<div class="leadership-grid"><div class="leadership-card"><span>LINH HƯỚNG</span><b>Cha Tuyên úy</b><small>Dẫn dắt Xứ đoàn</small></div>' +
     '<div class="leadership-card"><span>BAN THƯỜNG VỤ</span><b>Xứ đoàn trưởng</b><small>Điều hành chung</small></div>' +
     '<div class="leadership-card"><span>BAN THƯỜNG VỤ</span><b>Phó đặc trách quản trị</b><small>Phối hợp quản trị</small></div>' +
@@ -575,8 +576,11 @@ function memberModal() {
     '<label>Phái tính<select name="gender"><option value="">Chưa khai báo</option><option value="NAM" ' + (member.extra?.gender === 'NAM' ? 'selected' : '') + '>Nam</option><option value="NU" ' + (member.extra?.gender === 'NU' ? 'selected' : '') + '>Nữ</option></select><small class="field-hint">Dùng khi sắp xếp Chi đoàn theo ngành và phái tính.</small></label>' +
     input('Tên phụ huynh','parent_name',member.parent_name) +
     input('Số điện thoại','phone',member.phone,'tel') +
-    input('Cấp HT','ht_level',member.ht_level,'number') +
-    input('Ngành HT','ht_branch',member.ht_branch) +
+    '<label>Cấp thăng tiến theo Ngành<select name="progression_level"><option value="">Chưa ghi nhận</option>' +
+    ['Cấp I','Cấp II','Cấp III'].map((level, index) => '<option value="' + (index + 1) + '" ' + (Number(member.extra?.progression_level) === index + 1 ? 'selected' : '') + '>' + level + '</option>').join('') +
+    '</select><small class="field-hint">Theo Điều 20; cập nhật sau khi được trắc nghiệm và thăng tiến.</small></label>' +
+    input('Cấp Huynh trưởng','ht_level',member.ht_level,'number') +
+    input('Ngành phụ trách (HT)','ht_branch',member.ht_branch) +
     '<label class="photo-field">Ảnh thành viên' + (member.photo_url ? '<img class="photo-preview" src="' + escapeHtml(member.photo_url) + '" alt="Ảnh thành viên hiện tại">' : '') + '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
     '<div class="form-footer"><button type="button" class="button secondary" data-action="close-modal">Hủy</button><button class="button primary" type="submit">Lưu thành viên</button></div></form></section></div>';
 }
@@ -754,7 +758,10 @@ async function saveMember(form) {
     ht_branch: data.get('ht_branch') || null,
     active: state.editingMember?.active !== false,
     photo_path: state.editingMember?.photo_path || null,
-    extra: Object.assign({}, state.editingMember?.extra || {}, { gender: data.get('gender') || null })
+    extra: Object.assign({}, state.editingMember?.extra || {}, {
+      gender: data.get('gender') || null,
+      progression_level: data.get('progression_level') ? Number(data.get('progression_level')) : null
+    })
   };
   if (!member.name) throw new Error('Vui lòng nhập họ tên thành viên.');
   const photoFile = data.get('photo');
