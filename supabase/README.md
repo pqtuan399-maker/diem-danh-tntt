@@ -19,7 +19,7 @@ PostgreSQL trên Supabase là nguồn dữ liệu vận hành duy nhất của �
 
 ## Database migrations
 
-Có sáu migration SQL, chạy theo thứ tự tên:
+Có tám migration SQL, chạy theo thứ tự tên:
 
 1. `202612110001_initial_schema.sql` – bảng, quan hệ, RLS và điểm danh.
 2. `202612110002_admin_only_excel_export.sql` – quyền xuất dữ liệu dành riêng cho ADMIN chủ sở hữu.
@@ -28,6 +28,7 @@ Có sáu migration SQL, chạy theo thứ tự tên:
 5. `202612110005_seed_unit_and_owner.sql` – tạo xứ đoàn Trình Xuyên với UUID cố định. (Cơ chế tự cấp ADMIN bằng email Google ở migration này đã được loại bỏ trong migration 7.)
 6. `202612110006_username_password_class_managers.sql` – thêm username, bắt buộc duy nhất một ADMIN đang hoạt động; các quyền ADMIN khác bị hạ xuống PHỤ HUYNH và khóa, không bị xóa.
 7. `202612110007_github_owner_auth.sql` – chuyển xác thực chủ sở hữu sang GitHub ID `337215555`, bỏ trigger cấp ADMIN theo Gmail và cung cấp RPC `claim_github_owner()`.
+8. `202612110008_seed_five_official_branches.sql` – tạo sẵn năm Ngành: Chiên con, Ấu nhi, Thiếu nhi, Nghĩa sĩ và Hiệp sĩ theo Điều 19.
 
 Migration thứ năm có tính lặp an toàn: tạo đơn vị nếu chưa tồn tại; nếu slug `trinh-xuyen` đã thuộc một UUID khác thì dừng với lỗi để tránh gắn nhầm dữ liệu. Trigger chỉ cấp vai trò ADMIN cho đúng email đã chỉ định.
 
@@ -97,7 +98,8 @@ Quyền xuất được xác thực trong RPC `public.export_unit_data(p_unit_id
 ## Các nhóm dữ liệu
 
 - `units`: đơn vị/xứ đoàn.
-- `classes`, `branches`: danh mục lớp và ngành.
+- Giao diện cơ cấu hiển thị quy định Đội, Chi đoàn, Phân đoàn, Ngành và Ban Điều hành theo Nội quy; danh mục các Đội/Chi đoàn/Phân đoàn thực tế chưa được tự tạo từ dữ liệu giả.
+- `classes`, `branches`: danh mục lớp quản lý và 5 Ngành TNTT.
 - `members`: thông tin thành viên; giữ nguyên mã văn bản hiện có để không phải đổi nhận diện QR.
 - `staff_permissions`: người dùng, vai trò và phạm vi lớp.
 - `unit_settings`: cấu hình của đơn vị.
