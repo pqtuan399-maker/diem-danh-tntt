@@ -48,3 +48,14 @@ Never put a Supabase service_role key in config.js, frontend JavaScript, GitHub 
 - undo_attendance(p_unit_id, p_member_id, p_day): admin-only removal that records an audit event.
 
 All browser-facing write policies remain closed by default. Add specific RPCs and tests before enabling member, staff, or settings edits from the Web App.
+
+
+## Excel export rule
+
+PostgreSQL remains the only database. Excel is output-only.
+
+The only account allowed to export a complete workbook is pqtuan399@gmail.com, and only while that account has an active ADMIN permission for the selected unit. This is enforced by the database RPC public.export_unit_data(p_unit_id), not merely by hiding a button in the UI.
+
+Run migrations in filename order. The second migration adds this owner-only export endpoint. The authorized Web App will turn its JSON response into a multi-sheet XLSX snapshot. No workbook is written back to the database.
+
+Excel/Word import and template-generation tools are not part of the SQL-first product workflow.
