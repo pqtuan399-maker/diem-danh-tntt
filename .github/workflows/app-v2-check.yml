@@ -64,6 +64,7 @@ jobs:
           test -s supabase/migrations/202612110004_admin_catalog_and_staff.sql
           test -s supabase/migrations/202612110005_seed_unit_and_owner.sql
           test -s supabase/migrations/202612110006_username_password_class_managers.sql
+          test -s supabase/migrations/202612110007_github_owner_auth.sql
           test -s supabase/functions/manage-class-manager/index.ts
           test -s supabase/config.toml
           test -s supabase/tests/security_smoke.sql
@@ -76,6 +77,19 @@ jobs:
           create table auth.users (
             id uuid primary key,
             email text
+          );
+          create table auth.identities (
+            id uuid primary key default gen_random_uuid(),
+            provider_id text not null,
+            user_id uuid not null references auth.users(id) on delete cascade,
+            identity_data jsonb not null default '{}'::jsonb,
+            provider text not null,
+            last_sign_in_at timestamptz,
+            created_at timestamptz default now(),
+            updated_at timestamptz default now(),
+            email text,
+            unique(provider_id, provider),
+            unique(user_id, provider)
           );
           create function auth.uid()
           returns uuid language sql stable
