@@ -13,13 +13,13 @@
 | Mã nguồn Web App v2 | Đã đưa lên repository |
 | GitHub Pages | Đã triển khai thành công |
 | Cấu hình URL và publishable key Supabase ở frontend | Đã điền |
-| Kiểm thử cú pháp và 6 migration trên PostgreSQL thử nghiệm | Đạt |
+| Kiểm thử cú pháp và 8 migration trên PostgreSQL thử nghiệm | Đạt |
 | Kết nối database Supabase production | Đã kết nối và xác minh |
-| Áp dụng 7 migration vào Supabase production | Hoàn thành |
+| Áp dụng 8 migration vào Supabase production | Hoàn thành |
 | GitHub OAuth cho ADMIN | Chưa nhập Client ID/Secret GitHub |
 | Edge Function tạo tài khoản phụ trách lớp | ACTIVE · phiên bản 2 |
 
-**Lưu ý quan trọng:** Backend Supabase production đã có 8 bảng nghiệp vụ, RLS, 7 migration và Edge Function quản lý tài khoản. Chưa có dữ liệu thành viên/lớp được nhập và chưa thể kiểm thử đăng nhập đầu-cuối cho đến khi tạo GitHub OAuth App và nhập Client ID/Secret vào Supabase.
+**Lưu ý quan trọng:** Backend Supabase production đã có 8 bảng nghiệp vụ, RLS, 8 migration và Edge Function quản lý tài khoản. Chưa có dữ liệu thành viên/lớp được nhập và chưa thể kiểm thử đăng nhập đầu-cuối cho đến khi tạo GitHub OAuth App và nhập Client ID/Secret vào Supabase.
 
 ## Quyền và tài khoản dự kiến
 
@@ -39,7 +39,7 @@
 
 - `app-v2/README.md`: chức năng frontend và cấu hình ứng dụng.
 - `supabase/README.md`: database, quyền truy cập, OAuth và Edge Function.
-- `supabase/migrations/`: 6 bản migration SQL.
+- `supabase/migrations/`: 8 bản migration SQL, gồm 5 Ngành chính thức theo Nội quy.
 - `supabase/functions/manage-class-manager/`: chức năng tạo/quản lý tài khoản phụ trách lớp.
 
 ## Kiểm thử production
