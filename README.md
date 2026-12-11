@@ -16,10 +16,10 @@
 | Kiểm thử cú pháp và 8 migration trên PostgreSQL thử nghiệm | Đạt |
 | Kết nối database Supabase production | Đã kết nối và xác minh |
 | Áp dụng 8 migration vào Supabase production | Hoàn thành |
-| GitHub OAuth cho ADMIN | Chưa nhập Client ID/Secret GitHub |
+| GitHub OAuth cho ADMIN | Đã kết nối · GitHub owner đã xác thực |
 | Edge Function tạo tài khoản phụ trách lớp | ACTIVE · phiên bản 2 |
 
-**Lưu ý quan trọng:** Backend Supabase production đã có 8 bảng nghiệp vụ, RLS, 8 migration và Edge Function quản lý tài khoản. Chưa có dữ liệu thành viên/lớp được nhập và chưa thể kiểm thử đăng nhập đầu-cuối cho đến khi tạo GitHub OAuth App và nhập Client ID/Secret vào Supabase.
+**Lưu ý quan trọng:** GitHub OAuth đã xác thực được tài khoản chủ sở hữu `pqtuan399-maker`; PostgreSQL đã ghi nhận quyền ADMIN hoạt động. Supabase có 5 Ngành chính thức. Chưa có Đội/Chi đoàn/Phân đoàn, lớp quản lý và đoàn sinh thực tế được khai báo.
 
 ## Quyền và tài khoản dự kiến
 
