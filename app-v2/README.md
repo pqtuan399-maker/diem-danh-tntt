@@ -46,7 +46,6 @@ Mã nguồn đã có trong repository. Các bước còn lại trước khi vậ
 - Hoàn tất Google OAuth và URL chuyển hướng bằng OAuth credentials do Google cấp.
 - Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 - Chuyển dữ liệu lịch sử từ hệ thống cũ, đối chiếu số lượng và mã QR.
-- Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 
 Không tự động nhập dữ liệu lịch sử từ Google Sheets. Cần có bản sao lưu JSON hoặc hợp đồng dữ liệu rõ ràng từ backend cũ để thực hiện chuyển đổi và đối chiếu. Không dùng Excel làm nguồn nhập.
 
