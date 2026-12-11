@@ -21,7 +21,7 @@ begin
         raise exception 'Authentication required' using errcode = '28000';
     end if;
 
-    select pg_catalog.coalesce(
+    select coalesce(
         pg_catalog.jsonb_agg(
             pg_catalog.jsonb_build_object(
                 'unit_id', sp.unit_id,
@@ -220,7 +220,7 @@ begin
             using errcode = '42501';
     end if;
 
-    if v_target_email = '' or pg_catalog.position('@' in v_target_email) < 2 then
+    if v_target_email = '' or pg_catalog.strpos(v_target_email, '@') < 2 then
         raise exception 'A valid Google account email is required' using errcode = '22023';
     end if;
 
