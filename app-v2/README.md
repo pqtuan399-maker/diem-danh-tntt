@@ -15,20 +15,13 @@
 
 ## Thiết lập lần đầu
 
-1. Dùng project Supabase hiện có; không tạo thêm project.
-2. Mở SQL Editor và chạy lần lượt **cả năm** tệp trong `../supabase/migrations/`, theo thứ tự tên:
-   - `202612110001_initial_schema.sql`
-   - `202612110002_admin_only_excel_export.sql`
-   - `202612110003_app_api_and_media.sql`
-   - `202612110004_admin_catalog_and_staff.sql`\n   - `202612110005_seed_unit_and_owner.sql`
-3. Trong Authentication > Providers, bật Google và cấu hình OAuth callback theo hướng dẫn của Supabase.
-4. Thêm URL trang GitHub Pages của ứng dụng vào Authentication > URL Configuration. URL ứng dụng là `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/`.
-5. Tạo một dòng trong `public.units`, lưu lại UUID trả về.
-6. Đăng nhập Supabase Auth một lần bằng tài khoản quản trị chính `pqtuan399@gmail.com`; lấy UUID người dùng trong Authentication > Users.
-7. Thêm quyền ADMIN đầu tiên vào `public.staff_permissions` bằng UUID đơn vị, UUID người dùng và email `pqtuan399@gmail.com`. Hướng dẫn SQL nằm trong `../supabase/README.md`.
-8. Mở `config.js` và điền Supabase Project URL, publishable/anon key và UUID đơn vị.
+1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`. Không tạo thêm project.
+2. Năm file trong `../supabase/migrations/` được lưu trên GitHub. Có thể chạy qua workflow thủ công **Actions → Apply Supabase PostgreSQL migrations** sau khi thêm GitHub Repository Secret `SUPABASE_DB_URL`. Hướng dẫn chi tiết ở `../supabase/README.md`.
+3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541`, tự cấp quyền ADMIN cho `pqtuan399@gmail.com` khi tài khoản xuất hiện trong Supabase Auth. Không cần tự tạo hoặc sao chép Unit UUID.
+4. Google OAuth vẫn cần OAuth Client ID và Client Secret do Google Cloud Console cấp. Chỉ nhập Client Secret trong Supabase Dashboard → Authentication → Providers → Google; tuyệt đối không đưa secret vào GitHub hoặc `config.js`.
+5. Thêm URL ứng dụng `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/` vào Supabase Authentication → URL Configuration và khai báo callback URL theo địa chỉ Supabase hiển thị trong cấu hình Google provider.
 
-`config.js` chỉ chứa thông tin công khai dành cho trình duyệt. Tuyệt đối không dán service_role key vào đây.
+`config.js` đã chứa Project URL, publishable key và Unit UUID công khai. Tuyệt đối không đưa service_role/secret key, database password hoặc OAuth client secret vào file này.
 
 ## Chức năng hiện có
 
@@ -48,12 +41,10 @@ GitHub Actions kiểm tra cú pháp JavaScript, chạy cả năm migration trên
 
 ## Trạng thái triển khai
 
-Mã nguồn đã có trong repository nhưng chưa thể vận hành thực tế cho đến khi:
-- Tạo và cấu hình project Supabase.
-- Chạy bốn migration trên database thật.
-- Cấu hình Google OAuth và URL chuyển hướng.
-- Điền cấu hình công khai trong `config.js`.
-- Tạo đơn vị và cấp quyền ADMIN đầu tiên.
+Mã nguồn đã có trong repository. Các bước còn lại trước khi vận hành thực tế:
+- Thêm GitHub Repository Secret `SUPABASE_DB_URL` rồi chủ động chạy workflow migration trên project Supabase hiện có.
+- Hoàn tất Google OAuth và URL chuyển hướng bằng OAuth credentials do Google cấp.
+- Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 - Chuyển dữ liệu lịch sử từ hệ thống cũ, đối chiếu số lượng và mã QR.
 - Kiểm thử đăng nhập, phân quyền, camera, lưu ảnh, Realtime, báo cáo và xuất dữ liệu trên môi trường thật.
 
