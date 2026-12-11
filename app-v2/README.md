@@ -1,0 +1,45 @@
+# TNTT Attendance Web App – Supabase version
+
+This is the maintained, source-first replacement frontend. It is kept separate from the deployed legacy app until database setup, migration and acceptance tests are complete.
+
+## Configure the Supabase browser connection
+
+1. Create a Supabase project.
+2. Run SQL migrations in lexicographic order:
+   - 202612110001_initial_schema.sql
+   - 202612110002_admin_only_excel_export.sql
+   - 202612110003_app_api_and_media.sql
+3. In Authentication > Providers, enable Google OAuth and configure the authorised redirect URL shown by your Supabase project.
+4. Add the site URL and the exact GitHub Pages app URL to Authentication > URL Configuration.
+5. Copy config.js.template to config.js (or edit config.js) and fill:
+   - url: Supabase Project URL
+   - anonKey: Supabase publishable/anon key
+   - unitId: unit UUID created in SQL
+6. Do not use a service_role key in the browser.
+
+## Bootstrap
+
+Create the first unit row, sign in once with the designated owner Google account, then insert that Auth user into staff_permissions with role ADMIN as described in ../supabase/README.md.
+
+## Development
+
+This version is a static ES module app. It loads Supabase JS v2, SheetJS (XLSX output only), and jsQR from version-pinned ESM CDN packages.
+
+To preview locally, serve this folder over HTTP (not file://), then open its index.html. Supabase redirect URLs must include the local preview URL during testing.
+
+## Current feature coverage
+
+- Google OAuth via Supabase Auth.
+- Unit-scoped role resolution from PostgreSQL.
+- Class-scoped member reads through RLS.
+- Dashboard counts.
+- Manual and camera QR attendance.
+- QR image decode.
+- Member list and ADMIN create/edit/deactivate.
+- Monthly summary and attendance audit view.
+- Owner-only XLSX export via database RPC.
+- Responsive desktop/mobile layout.
+
+## Important limitations of this first source implementation
+
+The app requires a configured Supabase project and the three SQL migrations. It does not migrate legacy Google Sheets data automatically. The original Apps Script backend source and original React source were not in the repository snapshot, so historical data migration, visual parity, QR print-card parity, complete staff-management UI, private photo upload UI, and full end-to-end acceptance testing still need to be completed before production cutover.
