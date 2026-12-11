@@ -15,12 +15,12 @@
 
 ## Thiết lập lần đầu
 
-1. Tạo một project Supabase.
-2. Mở SQL Editor và chạy lần lượt **cả bốn** tệp trong `../supabase/migrations/`, theo thứ tự tên:
+1. Dùng project Supabase hiện có; không tạo thêm project.
+2. Mở SQL Editor và chạy lần lượt **cả năm** tệp trong `../supabase/migrations/`, theo thứ tự tên:
    - `202612110001_initial_schema.sql`
    - `202612110002_admin_only_excel_export.sql`
    - `202612110003_app_api_and_media.sql`
-   - `202612110004_admin_catalog_and_staff.sql`
+   - `202612110004_admin_catalog_and_staff.sql`\n   - `202612110005_seed_unit_and_owner.sql`
 3. Trong Authentication > Providers, bật Google và cấu hình OAuth callback theo hướng dẫn của Supabase.
 4. Thêm URL trang GitHub Pages của ứng dụng vào Authentication > URL Configuration. URL ứng dụng là `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/`.
 5. Tạo một dòng trong `public.units`, lưu lại UUID trả về.
@@ -44,7 +44,7 @@
 
 ## Kiểm thử
 
-GitHub Actions kiểm tra cú pháp JavaScript, chạy cả bốn migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
+GitHub Actions kiểm tra cú pháp JavaScript, chạy cả năm migration trên PostgreSQL 16 kiểm thử và thực hiện smoke test quyền truy cập. Các kiểm thử này xác nhận logic SQL trong môi trường giả lập tương thích Supabase; chúng **không thay thế** kiểm thử trên project Supabase thực, OAuth Google, thiết bị camera và nhiều thiết bị.
 
 ## Trạng thái triển khai
 
