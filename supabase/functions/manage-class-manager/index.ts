@@ -33,7 +33,7 @@ function normalizedUsername(value: unknown): string {
 }
 
 function validPassword(value: unknown): value is string {
-  return typeof value === "string" && value.length >= 12 && value.length <= 128;
+  return typeof value === "string" && value.length >= 12 && new TextEncoder().encode(value).length <= 72;
 }
 
 Deno.serve(async (request: Request) => {
