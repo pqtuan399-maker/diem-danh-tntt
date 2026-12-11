@@ -462,7 +462,7 @@ function pageAdmin() {
     '<button class="button primary" type="submit">Lưu cấu hình</button></form></section>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Cấp tài khoản phụ trách lớp</h2><p class="muted">Không cần Gmail. Bạn tự đặt tên đăng nhập và mật khẩu cho từng người.</p></div></div>' +
     (ownerOnly ? '<form id="staff-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}" placeholder="vi-du: phutrach-usi" autocomplete="off" required></label>' +
-      '<label>Mật khẩu ban đầu<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 12 ký tự" required></label>' +
+      '<label>Mật khẩu ban đầu<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Tối thiểu 12 ký tự" required></label>' +
       '<label>Lớp phụ trách<select name="class_name" required><option value="">Chọn lớp được giao</option>' +
       state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '">' + text(item.name) + '</option>').join('') +
       '</select></label><button class="button primary" type="submit">Tạo tài khoản và cấp quyền</button><p class="muted">Mật khẩu được lưu dưới dạng mã hóa bởi Supabase Auth; không lưu trong bảng thành viên hay nhật ký.</p></form>'
