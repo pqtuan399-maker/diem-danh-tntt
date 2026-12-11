@@ -33,11 +33,15 @@ Migration thứ năm có tính lặp an toàn: tạo đơn vị nếu chưa tồ
 
 Có workflow thủ công: **Actions → Apply Supabase PostgreSQL migrations → Run workflow**.
 
+**Chạy audit chỉ đọc trước khi thay đổi production:** sau khi thêm secret, chạy workflow **Actions → Audit Supabase database before migration**. Workflow chỉ liệt kê schema, tên bảng và số dòng; không đọc nội dung thành viên, không ghi/xóa dữ liệu. Gửi lại kết quả để xác nhận project có bảng trùng tên hay dữ liệu sẵn có trước khi chạy migration.
+
+Sau khi audit xác nhận an toàn, mới chạy workflow áp dụng SQL.
+
 Trước lần chạy đầu, cần thêm một Repository Secret trong GitHub:
 
 - Tên: `SUPABASE_DB_URL`.
 - Giá trị: connection string PostgreSQL của đúng project Supabase, lấy từ nút **Connect** trong Supabase Dashboard. Nên dùng kết nối Direct hoặc Session Pooler, bật SSL theo chuỗi kết nối được Supabase cung cấp.
-- Không dán connection string hoặc database password vào mã nguồn, issue, chat hay log.
+- Không dán connection string hoặc database password vào mã nguồn, issue, chat hay log. Mở [GitHub Repository Secrets](https://github.com/pqtuan399-maker/diem-danh-tntt/settings/secrets/actions), chọn **New repository secret** và đặt tên chính xác là `SUPABASE_DB_URL`.
 
 Sau đó chạy workflow trên nhánh `main` và nhập chính xác `APPLY` để xác nhận. Workflow áp dụng các file theo thứ tự tên và báo UUID xứ đoàn sau khi hoàn tất. Workflow chỉ chạy khi người dùng chủ động kích hoạt; push mã nguồn không tự ý thay đổi database production.
 
