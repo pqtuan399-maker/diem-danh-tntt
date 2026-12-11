@@ -14,6 +14,15 @@ set role = 'PHỤ HUYNH',
 where role = 'ADMIN'
   and pg_catalog.lower(pg_catalog.btrim(email)) <> 'pqtuan399@gmail.com';
 
+-- Legacy class-manager permissions previously tied to personal Gmail are disabled.
+-- The owner can re-create each person with an issued username/password account.
+update public.staff_permissions
+set active = false,
+    updated_at = pg_catalog.now()
+where role = 'PHỤ TRÁCH LỚP'
+  and username is null
+  and pg_catalog.lower(pg_catalog.btrim(email)) <> 'pqtuan399@gmail.com';
+
 alter table public.staff_permissions
     drop constraint if exists staff_permissions_username_format;
 alter table public.staff_permissions
@@ -57,8 +66,6 @@ declare
 begin
     v_user_id := auth.uid();
     v_email := pg_catalog.lower(pg_catalog.btrim(coalesce(auth.jwt() ->> 'email', '')));
-    v_username := coalesce(auth.jwt() -> 'user_metadata' ->> 'tntt_username', '');
-
     if v_user_id is null then
         raise exception 'Authentication required' using errcode = '28000';
     end if;
@@ -88,6 +95,8 @@ begin
         raise exception 'This account has not been granted access to the TNTT Web App'
             using errcode = '42501';
     end if;
+
+    v_username := coalesce(v_permissions -> 0 ->> 'username', '');
 
     return pg_catalog.jsonb_build_object(
         'user_id', v_user_id,
