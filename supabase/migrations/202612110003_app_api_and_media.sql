@@ -445,3 +445,36 @@ grant execute on function public.set_member_active(uuid, text, boolean) to authe
 grant execute on function public.save_unit_settings(uuid, jsonb) to authenticated;
 grant execute on function public.upsert_staff_permission(uuid, text, text, text, boolean) to authenticated;
 grant execute on function public.mark_attendance(uuid, text[], date, text) to authenticated;
+
+
+-- Enable Realtime row-change delivery for the tables used by the Web App.
+-- If the project publication is unavailable, the core CRUD app still works;
+-- Realtime can be enabled later from the Supabase Dashboard.
+do $$
+declare
+    v_table text;
+begin
+    if exists (select 1 from pg_catalog.pg_publication where pubname = 'supabase_realtime') then
+        foreach v_table in array array[
+            'members',
+            'classes',
+            'branches',
+            'staff_permissions',
+            'unit_settings',
+            'attendance',
+            'attendance_logs'
+        ]
+        loop
+            begin
+                execute pg_catalog.format(
+                    'alter publication supabase_realtime add table public.%I',
+                    v_table
+                );
+            exception
+                when duplicate_object then
+                    null;
+            end;
+        end loop;
+    end if;
+end
+$$;
