@@ -1,0 +1,84 @@
+name: Audit Supabase database before migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Verify database connection secret exists
+        shell: bash
+        run: |
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL."
+            exit 1
+          fi
+
+      - name: Read-only schema and table inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "${SUPABASE_DB_URL}" --set ON_ERROR_STOP=1 --no-psqlrc --pset pager=off <<'SQL'
+          echo '--- Database identity (no credentials) ---'
+          select current_database() as database_name,
+                 current_user as connection_role,
+                 current_setting('server_version') as postgres_version;
+
+          echo '--- Public schema table inventory ---'
+          select schemaname, tablename
+          from pg_catalog.pg_tables
+          where schemaname = 'public'
+          order by tablename;
+
+          echo '--- TNTT target table collision check ---'
+          select table_name
+          from information_schema.tables
+          where table_schema = 'public'
+            and table_name in (
+              'units', 'classes', 'branches', 'members',
+              'staff_permissions', 'unit_settings',
+              'attendance', 'attendance_logs'
+            )
+          order by table_name;
+
+          echo '--- Existing target-table row counts (no records displayed) ---'
+          do $$
+          declare
+            v_table text;
+            v_count bigint;
+          begin
+            foreach v_table in array array[
+              'units', 'classes', 'branches', 'members',
+              'staff_permissions', 'unit_settings',
+              'attendance', 'attendance_logs'
+            ]
+            loop
+              if pg_catalog.to_regclass('public.' || v_table) is not null then
+                execute pg_catalog.format('select count(*) from public.%I', v_table)
+                  into v_count;
+                raise notice 'public.%: % rows', v_table, v_count;
+              end if;
+            end loop;
+          end
+          $$;
+
+          echo '--- Supabase migration registry ---'
+          select case
+                   when pg_catalog.to_regclass('supabase_migrations.schema_migrations') is null
+                   then 'not present'
+                   else 'present'
+                 end as supabase_migration_registry;
+
+          echo '--- Read-only audit complete: no rows were inserted, updated, or deleted. ---'
+          SQL
