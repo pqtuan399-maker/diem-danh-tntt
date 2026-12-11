@@ -29,7 +29,7 @@ select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-0000000
 select public.claim_github_owner();
 reset role;
 
-do $
+do $owner_check$
 begin
   if not exists (
     select 1 from public.staff_permissions
@@ -42,7 +42,7 @@ begin
     raise exception 'The designated GitHub identity was not provisioned as ADMIN';
   end if;
 end
-$;
+$owner_check$;
 
 insert into public.classes (unit_id, name, sort_order) values
   ('10000000-0000-0000-0000-000000000001', 'USI', 1),
