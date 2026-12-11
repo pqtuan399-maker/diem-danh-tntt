@@ -172,6 +172,10 @@ drop trigger if exists staff_permissions_set_updated_at on public.staff_permissi
 create trigger staff_permissions_set_updated_at before update on public.staff_permissions
 for each row execute function public.set_updated_at();
 
+drop trigger if exists unit_settings_set_updated_at on public.unit_settings;
+create trigger unit_settings_set_updated_at before update on public.unit_settings
+for each row execute function public.set_updated_at();
+
 -- Security-definer helpers avoid recursive RLS checks on staff_permissions.
 create or replace function public.has_unit_role(p_unit_id uuid, p_roles text[])
 returns boolean
@@ -215,6 +219,9 @@ as $$
     );
 $$;
 
+revoke all on function public.has_unit_role(uuid, text[]) from public;
+revoke all on function public.has_unit_access(uuid) from public;
+revoke all on function public.can_access_member(uuid, text) from public;
 grant execute on function public.has_unit_role(uuid, text[]) to authenticated;
 grant execute on function public.has_unit_access(uuid) to authenticated;
 grant execute on function public.can_access_member(uuid, text) to authenticated;
@@ -227,6 +234,11 @@ alter table public.staff_permissions enable row level security;
 alter table public.unit_settings enable row level security;
 alter table public.attendance enable row level security;
 alter table public.attendance_logs enable row level security;
+
+grant usage on schema public to authenticated;
+grant select on public.units, public.classes, public.branches, public.members,
+    public.staff_permissions, public.unit_settings, public.attendance,
+    public.attendance_logs to authenticated;
 
 drop policy if exists units_read_for_unit_members on public.units;
 create policy units_read_for_unit_members on public.units
@@ -305,7 +317,7 @@ begin
         raise exception 'You are not allowed to mark attendance' using errcode = '42501';
     end if;
 
-    if p_method not in ('MANUAL', 'QR_CAMERA', 'QR_IMAGE') then
+    if p_method is null or p_method not in ('MANUAL', 'QR_CAMERA', 'QR_IMAGE') then
         raise exception 'Unsupported attendance method' using errcode = '22023';
     end if;
 
@@ -317,7 +329,7 @@ begin
     select count(distinct x.member_id)
     into v_requested
     from pg_catalog.unnest(p_member_ids) as x(member_id)
-    where x.member_id is not null and length(pg_catalog.trim(x.member_id)) > 0;
+    where x.member_id is not null and pg_catalog.btrim(x.member_id) <> '';
 
     select count(distinct m.id)
     into v_valid
@@ -325,6 +337,7 @@ begin
     join (
         select distinct x.member_id
         from pg_catalog.unnest(p_member_ids) as x(member_id)
+        where x.member_id is not null and pg_catalog.btrim(x.member_id) <> ''
     ) requested on requested.member_id = m.id
     where m.unit_id = p_unit_id
       and m.active
@@ -338,6 +351,7 @@ begin
     with requested as (
         select distinct x.member_id
         from pg_catalog.unnest(p_member_ids) as x(member_id)
+        where x.member_id is not null and pg_catalog.btrim(x.member_id) <> ''
     ),
     inserted as (
         insert into public.attendance (
@@ -411,6 +425,8 @@ begin
 end;
 $$;
 
+revoke all on function public.mark_attendance(uuid, text[], date, text) from public;
+revoke all on function public.undo_attendance(uuid, text, date) from public;
 grant execute on function public.mark_attendance(uuid, text[], date, text) to authenticated;
 grant execute on function public.undo_attendance(uuid, text, date) to authenticated;
 
