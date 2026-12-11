@@ -237,6 +237,11 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
 .hierarchy-link{width:1px;height:18px;background:var(--gold);position:relative}
 .hierarchy-link:after{content:"";position:absolute;bottom:0;left:-3px;width:7px;height:7px;border-right:1px solid var(--gold);border-bottom:1px solid var(--gold);transform:rotate(45deg)}
 .org-note{margin-top:16px}
+.formation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.formation-grid article{border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);padding:15px;min-width:0}
+.formation-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:var(--gold-soft);color:var(--gold);font-weight:900;margin-bottom:10px}
+.formation-grid b{display:block;color:var(--text-strong);font-size:11px;margin-bottom:7px}
+.formation-grid p{font-size:10px;color:var(--muted);line-height:1.6;margin:0}
 .leadership-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .leadership-card{border:1px solid var(--line);border-radius:11px;padding:13px;background:var(--surface-soft);display:flex;flex-direction:column;gap:5px}
 .leadership-card span{font-size:8px;color:var(--gold);font-weight:850;letter-spacing:.12em}
@@ -278,6 +283,7 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
   .welcome-panel{align-items:flex-start;flex-direction:column}
   .welcome-actions{width:100%;justify-content:flex-start}
   .leadership-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .formation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
   .app-shell{display:block}
@@ -328,6 +334,7 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
   .form-grid{grid-template-columns:1fr}
   .form-footer{grid-column:1}
   .leadership-grid{grid-template-columns:1fr}
+  .formation-grid{grid-template-columns:1fr}
   .top-actions .export-button{max-width:105px;white-space:normal;line-height:1.2;font-size:9px;padding:7px}
 }
 @media(max-width:360px){
