@@ -117,6 +117,20 @@ begin
     raise exception 'Class manager should read only one assigned-class member, got %', v_count;
   end if;
 
+  v_count := v_count;
+
+  -- The assigned class manager may mark a member in their own class.
+  v_count := 0;
+  v_count := (public.mark_attendance(
+    '10000000-0000-0000-0000-000000000001',
+    array['MEMBER-A']::text[],
+    current_date,
+    'MANUAL'
+  ) ->> 'added')::integer;
+  if v_count <> 1 then
+    raise exception 'Class manager should mark a member inside their assigned class';
+  end if;
+
   begin
     perform public.mark_attendance(
       '10000000-0000-0000-0000-000000000001',
