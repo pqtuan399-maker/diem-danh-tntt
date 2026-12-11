@@ -9,6 +9,7 @@ const OWNER_GITHUB_LOGIN = 'pqtuan399-maker';
 const OWNER_GITHUB_LABEL = '@' + OWNER_GITHUB_LOGIN;
 const STAFF_LOGIN_DOMAIN = 'staff.dyhymhhfsgzwglhacqng.supabase.co';
 const APP_NAME = 'ĐIỂM DANH THIẾU NHI THÁNH THỂ';
+const DEFAULT_LOGO_URL = '../logoxd2017.png?v=20261211-1';
 const BRANCH_PROFILES = [
   { name:'CHIÊN CON', age:'4–6 tuổi', motto:'HIỀN LÀNH', desc:'Làm quen với nhà thờ, sinh hoạt cộng đoàn và các việc đạo đức.', tone:'sheep', teamSize:'7–10 em / Đội', flagColor:'Hồng' },
   { name:'ẤU NHI', age:'7–9 tuổi', motto:'NGOAN', desc:'Đào luyện đời sống cầu nguyện, nhân bản và sinh hoạt cộng đoàn.', tone:'junior', teamSize:'7–10 em / Đội', flagColor:'Xanh lá mạ' },
@@ -138,7 +139,7 @@ function notify(message, type = 'info') {
 
 function showFatal(title, detail) {
   root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
-    '<div class="brand-mark">TNTT</div><p class="eyebrow">THIẾT LẬP ỨNG DỤNG</p>' +
+    '<img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true"> <p class="eyebrow">THIẾT LẬP ỨNG DỤNG</p>' +
     '<h1>' + escapeHtml(title) + '</h1><p class="muted">' + escapeHtml(detail) + '</p>' +
     '<div class="setup-help"><b>Thông tin kết nối nằm trong app-v2/config.js.</b>' +
     '<p>Điền Supabase Project URL, publishable/anon key và UUID của xứ đoàn. Không điền service_role key.</p>' +
@@ -219,7 +220,7 @@ async function resolveUser() {
   } catch (error) {
     state.context = null;
     root.innerHTML = '<main class="setup-page"><section class="setup-card">' +
-      '<div class="brand-mark">TNTT</div><p class="eyebrow">TÀI KHOẢN CHƯA ĐƯỢC CẤP QUYỀN</p>' +
+      '<img class="login-brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo Xứ đoàn" onerror="this.hidden=true"> <p class="eyebrow">TÀI KHOẢN CHƯA ĐƯỢC CẤP QUYỀN</p>' +
       '<h1>Không thể vào xứ đoàn</h1><p class="muted">' + escapeHtml(supabaseError(error)) + '</p>' +
       '<p class="muted">Đăng nhập bằng đúng tài khoản GitHub @pqtuan399-maker đã được cấp quyền.</p>' +
       '<button class="button secondary" data-action="logout">Đăng xuất</button></section></main>';
@@ -318,7 +319,7 @@ function header() {
   const exportButton = isOwnerAdmin()
     ? '<button class="button export-button" data-action="export-xlsx">↓ Xuất Excel dữ liệu</button>'
     : '';
-  return '<header class="topbar"><div class="brand">' + (state.logoUrl ? '<img class="brand-logo" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<div class="brand-mark small">TNTT</div>') + '<div><b>ĐIỂM DANH TNTT</b><small>' +
+  return '<header class="topbar"><div class="brand">' + (state.logoUrl ? '<img class="brand-logo" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<img class="brand-logo" src="' + DEFAULT_LOGO_URL + '" alt="Logo xứ đoàn mặc định" onerror="this.hidden=true">') + '<div><b>ĐIỂM DANH TNTT</b><small>' +
     text(state.unit?.name) + '</small></div></div><div class="top-actions">' + exportButton +
     '<button class="theme-toggle" type="button" data-action="toggle-theme" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện">' + (state.theme === 'dark' ? '☀' : '☾') + '</button>' +
     '<div class="user-chip"><span class="user-dot"></span><span>' + text(state.context?.github_login || state.context?.username || state.context?.email || 'Tài khoản') +
@@ -574,8 +575,8 @@ function pageAdmin() {
       '</select></label><button class="button primary" type="submit">Tạo tài khoản và cấp quyền</button><p class="muted">Mật khẩu được lưu dưới dạng mã hóa bởi Supabase Auth; không lưu trong bảng thành viên hay nhật ký.</p></form>'
       : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_GITHUB_LABEL + ' mới được tạo hoặc quản lý tài khoản phụ trách lớp.</p>') +
     '</section></div>' +
-    '<section class="panel"><div class="panel-heading"><div><h2>Logo xứ đoàn</h2><p class="muted">Ảnh logo được lưu trong kho riêng tư của Supabase.</p></div></div>' +
-    '<form id="logo-form" class="inline-form"><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button secondary" type="submit">Cập nhật logo</button></form>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Logo hiển thị trong ứng dụng</h2><p class="muted">Logo tải tại đây được lưu trong Supabase Storage và ưu tiên hiển thị sau đăng nhập. Thao tác này không ghi đè file logoxd2017.png trên GitHub.</p></div></div>' +
+    '<form id="logo-form" class="inline-form"><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button secondary" type="submit">Cập nhật logo hiển thị</button></form>' +
     (state.logoUrl ? '<img class="admin-logo-preview" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<p class="muted">Chưa có logo được tải lên.</p>') + '</section>' +
     '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Danh sách lớp</h2><p class="muted">Quản lý nhóm lớp của xứ đoàn.</p></div></div>' +
     (ownerOnly ? '<form id="class-form" class="inline-form"><input name="name" placeholder="Tên lớp mới" required><button class="button secondary" type="submit">Thêm lớp</button></form>' : '') +
