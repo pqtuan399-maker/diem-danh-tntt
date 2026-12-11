@@ -42,8 +42,35 @@ const state = {
   cameraStream: null,
   cameraFrame: 0,
   lastScan: '',
-  toastTimer: 0
+  toastTimer: 0,
+  theme: readSavedTheme()
 };
+
+function readSavedTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+  } catch {
+    // Theme still changes for the current page when storage is unavailable.
+  }
+  applyTheme();
+  if (state.session && state.context && state.unit) render();
+  else renderLogin();
+}
+
+applyTheme();
 
 function dateInVietnam() {
   return new Intl.DateTimeFormat('en-CA', {
