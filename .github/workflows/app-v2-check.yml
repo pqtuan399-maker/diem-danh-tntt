@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "app-v2/**"
+      - "supabase/**"
       - ".github/workflows/app-v2-check.yml"
   push:
     branches:
