@@ -115,7 +115,7 @@ $$;
 
 -- Class manager sees only their assigned class and cannot mark outside it.
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);
-select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","email":"manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co","user_metadata":{"tntt_username":"manager-us1"}}', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","email":"manager-us1@staff.dyhymhhfsgzwglhacqng.supabase.co","user_metadata":{"tntt_username":"tamper-attempt"}}', true);
 
 do $$
 declare
