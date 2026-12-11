@@ -343,6 +343,7 @@ function sidebar() {
 function pageDashboard() {
   const todayRows = state.attendance.filter((row) => row.attendance_day === state.day);
   const activeMembers = state.members.filter((member) => member.active);
+  const uiText = state.settings?.uiText || {};
   const presentIds = new Set(todayRows.map((row) => row.member_id));
   const absent = Math.max(0, activeMembers.length - presentIds.size);
   const rate = activeMembers.length ? Math.round(presentIds.size / activeMembers.length * 100) : 0;
@@ -360,8 +361,8 @@ function pageDashboard() {
       '<div class="branch-card-bottom"><strong>' + count + '</strong><span>đoàn sinh hoạt động</span></div><div class="branch-card-meta">Cờ Đội: ' + profile.flagColor + '</div></article>';
   }).join('');
   return '<section class="welcome-panel"><div class="welcome-copy"><p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p>' +
-    '<h1>Chào mừng trở lại!</h1><p>Quản lý sinh hoạt, điểm danh và hành trình thăng tiến của đoàn sinh trong một không gian thống nhất.</p>' +
-    '<div class="welcome-motto"><span>KHẨU HIỆU CHUNG</span><b>HY SINH</b></div></div>' +
+    '<h1>' + text(uiText.welcomeTitle || 'Chào mừng trở lại!') + '</h1><p>' + text(uiText.welcomeDescription || 'Quản lý sinh hoạt, điểm danh và hành trình thăng tiến của đoàn sinh trong một không gian thống nhất.') + '</p>' +
+    '<div class="welcome-motto"><span>KHẨU HIỆU CHUNG</span><b>' + text(uiText.unitMotto || 'HY SINH') + '</b></div></div>' +
     '<div class="welcome-actions"><label class="date-field">Ngày xem <input type="date" id="dashboard-day" value="' + escapeHtml(state.day) + '"></label>' +
     (canAttend() ? '<button class="button primary" data-view="attendance">▦ Mở điểm danh</button>' : '') +
     '<button class="button welcome-secondary" data-view="organization">Xem cơ cấu xứ đoàn →</button></div></section>' +
@@ -541,7 +542,7 @@ function pageMembers() {
   if (state.classFilter !== 'ALL') list = list.filter((member) => member.class_name === state.classFilter);
   const activeCount = state.members.filter((member) => member.active).length;
   const adminTools = canManage()
-    ? '<button class="button primary" data-action="new-member">+ Thêm thành viên</button><button class="button secondary" data-action="print-all-qr">In thẻ QR</button>'
+    ? '<button class="button primary" data-action="new-member">+ Thêm đoàn sinh</button><button class="button secondary" data-action="print-all-qr">In / lưu PDF QR hàng loạt</button>'
     : '<span class="hint-inline">Chỉ xem danh sách trong phạm vi được cấp.</span>';
   return '<section class="page-intro"><div><p class="eyebrow">HỒ SƠ XỨ ĐOÀN</p><h1>Đoàn sinh</h1><p class="muted">' + activeCount + ' đoàn sinh đang sinh hoạt.</p></div></section>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Danh sách đoàn sinh</h2><p class="muted">Mã đoàn sinh ổn định dùng để đối chiếu QR.</p></div><div class="toolbar-actions">' + adminTools + '</div></div>' +
@@ -619,7 +620,7 @@ function pageAdmin() {
   ).join('');
   return '<section class="page-intro"><div><p class="eyebrow">THIẾT LẬP HỆ THỐNG</p><h1>Quản trị xứ đoàn</h1><p class="muted">Quản lý quyền truy cập, lớp, ngành và phương thức điểm danh.</p></div></section>' +
     '<div class="admin-grid"><section class="panel"><div class="panel-heading"><div><h2>Quyền điểm danh</h2><p class="muted">Bật hoặc tắt phương thức sử dụng trong xứ đoàn.</p></div></div>' +
-    '<form id="settings-form" class="stack-form"><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
+    '<form id="settings-form" class="stack-form"><label>Tiêu đề trang tổng quan<input name="welcomeTitle" maxlength="100" value="' + escapeHtml(state.settings.uiText?.welcomeTitle || 'Chào mừng trở lại!') + '"></label><label>Mô tả trang tổng quan<textarea name="welcomeDescription" rows="3" maxlength="400">' + escapeHtml(state.settings.uiText?.welcomeDescription || 'Quản lý sinh hoạt, điểm danh và hành trình thăng tiến của đoàn sinh trong một không gian thống nhất.') + '</textarea></label><label>Khẩu hiệu chung<input name="unitMotto" maxlength="60" value="' + escapeHtml(state.settings.uiText?.unitMotto || 'HY SINH') + '"></label><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
     '<label class="switch-row"><span><b>Đọc QR từ hình ảnh</b><small>Cho phép tải ảnh QR để giải mã.</small></span><input type="checkbox" name="qrImageEnabled" ' + (controls.qrImageEnabled ? 'checked' : '') + '></label>' +
     '<button class="button primary" type="submit">Lưu cấu hình</button></form></section>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Cấp tài khoản phụ trách lớp</h2><p class="muted">Không cần Gmail hoặc GitHub. Bạn tự đặt tên đăng nhập và mật khẩu cho từng người.</p></div></div>' +
@@ -885,6 +886,11 @@ async function setMemberActive(memberId, active) {
 async function saveSettings(form) {
   const data = new FormData(form);
   const settings = Object.assign({}, state.settings, {
+    uiText: {
+      welcomeTitle: String(data.get('welcomeTitle') || '').trim(),
+      welcomeDescription: String(data.get('welcomeDescription') || '').trim(),
+      unitMotto: String(data.get('unitMotto') || '').trim()
+    },
     attendanceControls: {
       manualEnabled: data.has('manualEnabled'),
       qrImageEnabled: data.has('qrImageEnabled')
