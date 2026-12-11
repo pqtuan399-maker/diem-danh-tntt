@@ -37,6 +37,8 @@ a{color:var(--blue)}
 .login-card,.setup-card{width:min(100%,480px);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:40px;box-shadow:var(--shadow)}
 .login-card{text-align:center}
 .login-card .brand-mark{margin-bottom:20px}
+.login-brand-logo{display:block;width:82px;height:82px;object-fit:contain;margin:0 auto 20px;background:transparent}
+.setup-card .login-brand-logo{margin-left:0;margin-right:0}
 .login-card h1{font-size:clamp(26px,3vw,34px);line-height:1.15;margin:0 0 9px;letter-spacing:-.035em;color:var(--text-strong)}
 .login-subtitle{max-width:350px;margin:0 auto 25px}
 .login-method{margin:20px 0 18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
