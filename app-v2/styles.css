@@ -146,6 +146,7 @@ input:focus,select:focus{border-color:#7897bc;box-shadow:0 0 0 3px rgba(68,119,1
 .branch-card-bottom{display:flex;align-items:baseline;gap:5px;margin-top:12px}
 .branch-card-bottom strong{font-size:19px;color:var(--text-strong)}
 .branch-card-bottom span{font-size:8px;color:var(--muted);line-height:1.35}
+.branch-card-meta{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:8px;color:var(--muted)}
 .sheep{--branch-color:#d58ca4;--branch-soft:#faedf2;--branch-ink:#9f5470}
 .junior{--branch-color:#65a77b;--branch-soft:#edf7ef;--branch-ink:#3b7850}
 .youth{--branch-color:#699bd0;--branch-soft:#edf4fc;--branch-ink:#416f9f}
@@ -303,6 +304,8 @@ td small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
   .admin-grid{grid-template-columns:1fr}
   .org-overview{align-items:flex-start;flex-direction:column}
   .org-stat{width:100%;text-align:left}
+  .bylaw-source-panel{align-items:flex-start;flex-direction:column}
+  .bylaw-source-panel .button{width:100%}
   .org-stat strong{font-size:26px}
 }
 @media(max-width:560px){
