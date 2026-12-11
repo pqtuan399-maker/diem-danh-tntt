@@ -6,6 +6,7 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 const CFG = window.TNTT_SUPABASE_CONFIG || {};
 const root = document.getElementById('app');
 const OWNER_EMAIL = 'pqtuan399@gmail.com';
+const STAFF_LOGIN_DOMAIN = 'staff.dyhymhhfsgzwglhacqng.supabase.co';
 const APP_NAME = 'ĐIỂM DANH THIẾU NHI THÁNH THỂ';
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => Array.from(parent.querySelectorAll(selector));
@@ -130,6 +131,20 @@ async function signIn() {
     options: { redirectTo }
   });
   if (error) throw error;
+}
+
+async function signInClassManager(form) {
+  const data = new FormData(form);
+  const username = String(data.get('username') || '').trim().toLowerCase();
+  const password = String(data.get('password') || '');
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
+    throw new Error('Tên đăng nhập không đúng định dạng.');
+  }
+  const { error } = await state.client.auth.signInWithPassword({
+    email: username + '@' + STAFF_LOGIN_DOMAIN,
+    password
+  });
+  if (error) throw new Error('Tên đăng nhập hoặc mật khẩu chưa chính xác.');
 }
 
 async function signOut() {
@@ -264,7 +279,7 @@ function header() {
     : '';
   return '<header class="topbar"><div class="brand">' + (state.logoUrl ? '<img class="brand-logo" src="' + escapeHtml(state.logoUrl) + '" alt="Logo xứ đoàn">' : '<div class="brand-mark small">TNTT</div>') + '<div><b>ĐIỂM DANH TNTT</b><small>' +
     text(state.unit?.name) + '</small></div></div><div class="top-actions">' + exportButton +
-    '<div class="user-chip"><span class="user-dot"></span><span>' + text(state.context?.email) +
+    '<div class="user-chip"><span class="user-dot"></span><span>' + text(state.context?.username || state.context?.email) +
     '<small>' + roleLabel(state.unitPermission?.role) + '</small></span></div>' +
     '<button class="icon-button" title="Đăng xuất" data-action="logout">↪</button></div></header>';
 }
@@ -422,12 +437,20 @@ function pageAdmin() {
   if (!canManage()) return '<section class="panel"><h2>Không có quyền truy cập</h2></section>';
   const ownerOnly = isOwnerAdmin();
   const controls = attendanceControls();
-  const staffRows = state.staffPermissions.map((staff) =>
-    '<tr><td><b>' + text(staff.email) + '</b><small>' + text(staff.user_id) + '</small></td>' +
-    '<td>' + roleLabel(staff.role) + '</td><td>' + text(staff.class_name) + '</td>' +
-    '<td><span class="pill ' + (staff.active ? 'success' : 'neutral') + '">' + (staff.active ? 'Đang hoạt động' : 'Đã khóa') + '</span></td>' +
-    '<td>' + (ownerOnly && staff.email.toLowerCase() !== OWNER_EMAIL ? '<button class="button text-button ' + (staff.active ? 'danger-text' : '') + '" data-action="toggle-staff" data-id="' + escapeHtml(staff.user_id) + '" data-active="' + (!staff.active) + '">' + (staff.active ? 'Thu hồi quyền' : 'Khôi phục quyền') + '</button>' : '—') + '</td></tr>'
-  ).join('');
+  const staffRows = state.staffPermissions.map((staff) => {
+    const isOwner = String(staff.email || '').toLowerCase() === OWNER_EMAIL;
+    const loginName = staff.username || staff.email;
+    const actions = ownerOnly && !isOwner
+      ? (staff.role === 'PHỤ TRÁCH LỚP'
+        ? '<button class="button text-button" data-action="reset-staff-password" data-username="' + escapeHtml(staff.username || '') + '">Đặt lại mật khẩu</button> '
+        : '') +
+        '<button class="button text-button ' + (staff.active ? 'danger-text' : '') + '" data-action="toggle-staff" data-id="' + escapeHtml(staff.user_id) + '" data-active="' + (!staff.active) + '">' + (staff.active ? 'Thu hồi quyền' : 'Khôi phục quyền') + '</button>'
+      : '—';
+    return '<tr><td><b>' + text(loginName) + '</b><small>' + (staff.username ? 'Tài khoản nội bộ · không cần Gmail' : text(staff.email)) + '</small></td>' +
+      '<td>' + roleLabel(staff.role) + '</td><td>' + text(staff.class_name) + '</td>' +
+      '<td><span class="pill ' + (staff.active ? 'success' : 'neutral') + '">' + (staff.active ? 'Đang hoạt động' : 'Đã khóa') + '</span></td>' +
+      '<td>' + actions + '</td></tr>';
+  }).join('');
   const catalogRows = (rows, type) => rows.map((item) =>
     '<tr><td>' + text(item.name) + '</td><td>' + item.sort_order + '</td><td>' +
     (ownerOnly ? '<button class="button text-button danger-text" data-action="delete-catalog" data-type="' + type + '" data-id="' + escapeHtml(item.id) + '">Xóa</button>' : '—') + '</td></tr>'
@@ -437,13 +460,13 @@ function pageAdmin() {
     '<form id="settings-form" class="stack-form"><label class="switch-row"><span><b>Điểm danh thủ công</b><small>Cho phép người có quyền ghi nhận trực tiếp.</small></span><input type="checkbox" name="manualEnabled" ' + (controls.manualEnabled ? 'checked' : '') + '></label>' +
     '<label class="switch-row"><span><b>Đọc QR từ hình ảnh</b><small>Cho phép tải ảnh QR để giải mã.</small></span><input type="checkbox" name="qrImageEnabled" ' + (controls.qrImageEnabled ? 'checked' : '') + '></label>' +
     '<button class="button primary" type="submit">Lưu cấu hình</button></form></section>' +
-    '<section class="panel"><div class="panel-heading"><div><h2>Thêm người phụ trách</h2><p class="muted">Tài khoản phải đăng nhập Web App một lần trước khi cấp quyền.</p></div></div>' +
-    (ownerOnly ? '<form id="staff-form" class="stack-form"><label>Email Google<input type="email" name="email" placeholder="ten@gmail.com" required></label>' +
-      '<label>Vai trò<select name="role"><option value="PHỤ TRÁCH LỚP">Phụ trách lớp</option><option value="PHỤ HUYNH">Phụ huynh</option><option value="ADMIN">ADMIN</option></select></label>' +
-      '<label>Lớp phụ trách<select name="class_name"><option value="">Không áp dụng</option>' +
+    '<section class="panel"><div class="panel-heading"><div><h2>Cấp tài khoản phụ trách lớp</h2><p class="muted">Không cần Gmail. Bạn tự đặt tên đăng nhập và mật khẩu cho từng người.</p></div></div>' +
+    (ownerOnly ? '<form id="staff-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}" placeholder="vi-du: phutrach-usi" autocomplete="off" required></label>' +
+      '<label>Mật khẩu ban đầu<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 12 ký tự" required></label>' +
+      '<label>Lớp phụ trách<select name="class_name" required><option value="">Chọn lớp được giao</option>' +
       state.classes.map((item) => '<option value="' + escapeHtml(item.name) + '">' + text(item.name) + '</option>').join('') +
-      '</select></label><button class="button primary" type="submit">Cấp quyền</button></form>'
-      : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được cấp hoặc thay đổi quyền người dùng.</p>') +
+      '</select></label><button class="button primary" type="submit">Tạo tài khoản và cấp quyền</button><p class="muted">Mật khẩu được lưu dưới dạng mã hóa bởi Supabase Auth; không lưu trong bảng thành viên hay nhật ký.</p></form>'
+      : '<p class="notice">Chỉ tài khoản chủ sở hữu ' + OWNER_EMAIL + ' mới được tạo hoặc quản lý tài khoản phụ trách lớp.</p>') +
     '</section></div>' +
     '<section class="panel"><div class="panel-heading"><div><h2>Logo xứ đoàn</h2><p class="muted">Ảnh logo được lưu trong kho riêng tư của Supabase.</p></div></div>' +
     '<form id="logo-form" class="inline-form"><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" required><button class="button secondary" type="submit">Cập nhật logo</button></form>' +
@@ -458,12 +481,12 @@ function pageAdmin() {
     '<div class="table-wrap"><table><thead><tr><th>Ngành</th><th>Thứ tự</th><th></th></tr></thead><tbody>' +
     (catalogRows(state.branches, 'branches') || '<tr><td colspan="3" class="empty-cell">Chưa có ngành.</td></tr>') +
     '</tbody></table></div></section></div>' +
-    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Quản lý tài khoản được cấp quyền</h2><p class="muted">Chỉ chủ sở hữu mới có thể cấp hoặc thu hồi quyền.</p></div></div>' +
-      '<div class="table-wrap"><table><thead><tr><th>Tài khoản Google</th><th>Vai trò</th><th>Phạm vi lớp</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
+    (ownerOnly ? '<section class="panel"><div class="panel-heading"><div><h2>Tài khoản được cấp quyền</h2><p class="muted">Chỉ có một ADMIN là ' + OWNER_EMAIL + '. Người phụ trách lớp dùng tên đăng nhập và mật khẩu do bạn cấp.</p></div></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Lớp được giao</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
       (staffRows || '<tr><td colspan="5" class="empty-cell">Chưa có tài khoản được cấp quyền.</td></tr>') +
       '</tbody></table></div></section>' : '') +
     '<section class="panel"><div class="panel-heading"><div><h2>Quy tắc dữ liệu</h2><p class="muted">Các quy tắc được kiểm tra tại PostgreSQL, không chỉ ở giao diện.</p></div></div>' +
-    '<ul class="rule-list"><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_EMAIL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
+    '<ul class="rule-list"><li>Chỉ ' + OWNER_EMAIL + ' có quyền ADMIN.</li><li>Phụ trách lớp đăng nhập bằng tên đăng nhập và mật khẩu riêng, không cần Gmail.</li><li>Phụ trách lớp chỉ xem và điểm danh trong lớp được giao.</li><li>Phụ huynh chỉ có quyền xem dữ liệu.</li><li>Một thành viên chỉ có một lượt điểm danh trong một ngày.</li><li>Hủy điểm danh được ghi lại trong nhật ký kiểm toán.</li><li>Chỉ ' + OWNER_EMAIL + ' có quyền xuất toàn bộ dữ liệu Excel.</li></ul></section>';
 }
 function memberModal() {
   if (state.modal !== 'member') return '';
@@ -496,8 +519,13 @@ function cameraModal() {
 function renderLogin() {
   root.innerHTML = '<main class="login-page"><section class="login-card"><div class="brand-mark">TNTT</div>' +
     '<p class="eyebrow">XỨ ĐOÀN GIOAN DON BOSCO · TRÌNH XUYÊN</p><h1>Điểm danh Thiếu Nhi Thánh Thể</h1>' +
-    '<p class="muted">Đăng nhập bằng tài khoản Google đã được ADMIN cấp quyền để sử dụng hệ thống.</p>' +
-    '<button class="button google-button" data-action="login"><span class="google-g">G</span> Tiếp tục với Google</button>' +
+    '<section class="login-method"><p class="eyebrow">QUẢN TRỊ VIÊN</p><p class="muted">Chủ sở hữu duy nhất: ' + OWNER_EMAIL + '</p>' +
+    '<button class="button google-button" data-action="login"><span class="google-g">G</span> ADMIN đăng nhập bằng Google</button></section>' +
+    '<div class="login-divider"><span>PHỤ TRÁCH LỚP</span></div>' +
+    '<form id="staff-login-form" class="stack-form"><label>Tên đăng nhập<input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tên đăng nhập được ADMIN cấp" required></label>' +
+    '<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng" required></label>' +
+    '<button class="button primary" type="submit">Đăng nhập phụ trách lớp</button></form>' +
+    '<div class="login-note">Người phụ trách lớp không cần tài khoản Gmail. Tên đăng nhập và mật khẩu do ADMIN cấp.</div>' +
     '<div class="login-note">Dữ liệu được quản lý tập trung trong cơ sở dữ liệu của xứ đoàn.</div></section></main>';
 }
 
@@ -702,16 +730,55 @@ async function saveSettings(form) {
 }
 
 async function saveStaff(form) {
+  if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được tạo tài khoản phụ trách lớp.');
   const data = new FormData(form);
-  const result = await requireResult(state.client.rpc('upsert_staff_permission', {
-    p_unit_id: state.unit.id,
-    p_email: data.get('email'),
-    p_role: data.get('role'),
-    p_class_name: data.get('class_name') || null,
-    p_active: true
-  }));
-  notify('Đã cấp quyền cho ' + result.email + '. Người đó cần đăng nhập lại để nhận quyền.', 'success');
-  form.reset();
+  const username = String(data.get('username') || '').trim().toLowerCase();
+  const password = String(data.get('password') || '');
+  const className = String(data.get('class_name') || '').trim();
+  const result = await state.client.functions.invoke('manage-class-manager', {
+    body: {
+      action: 'create',
+      unit_id: state.unit.id,
+      username,
+      password,
+      class_name: className
+    }
+  });
+  if (result.error) {
+    let message = result.error.message || 'Không thể tạo tài khoản.';
+    try {
+      const payload = await result.error.context?.json?.();
+      if (payload?.error) message = payload.error;
+    } catch { /* Keep the SDK error when no JSON body is available. */ }
+    throw new Error(message);
+  }
+  await loadData();
+  render();
+  notify('Đã tạo tài khoản ' + result.data.username + ' cho lớp ' + result.data.class_name + '. Hãy gửi riêng tên đăng nhập và mật khẩu cho người phụ trách.', 'success');
+}
+
+async function resetClassManagerPassword(username) {
+  if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được đặt lại mật khẩu.');
+  const password = window.prompt('Nhập mật khẩu mới (tối thiểu 12 ký tự) cho ' + username + ':');
+  if (password === null) return;
+  if (password.length < 12) throw new Error('Mật khẩu mới phải có ít nhất 12 ký tự.');
+  const result = await state.client.functions.invoke('manage-class-manager', {
+    body: {
+      action: 'reset_password',
+      unit_id: state.unit.id,
+      username,
+      password
+    }
+  });
+  if (result.error) {
+    let message = result.error.message || 'Không thể đặt lại mật khẩu.';
+    try {
+      const payload = await result.error.context?.json?.();
+      if (payload?.error) message = payload.error;
+    } catch { /* Keep the SDK error when no JSON body is available. */ }
+    throw new Error(message);
+  }
+  notify('Đã đặt lại mật khẩu cho ' + username + '. Hãy gửi mật khẩu mới riêng cho người đó.', 'success');
 }
 
 async function saveLogo(form) {
@@ -859,6 +926,10 @@ async function handleClick(event) {
       state.modal = 'member';
       render();
     }
+    else if (action === 'reset-staff-password') {
+      if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được quản lý tài khoản.');
+      await resetClassManagerPassword(button.dataset.username);
+    }
     else if (action === 'toggle-staff') {
       if (!isOwnerAdmin()) throw new Error('Chỉ chủ sở hữu ADMIN mới được quản lý tài khoản.');
       const active = button.dataset.active === 'true';
@@ -895,7 +966,8 @@ async function handleSubmit(event) {
   const submit = $('button[type="submit"]', form);
   if (submit) submit.disabled = true;
   try {
-    if (form.id === 'member-form') await saveMember(form);
+    if (form.id === 'staff-login-form') await signInClassManager(form);
+    else if (form.id === 'member-form') await saveMember(form);
     else if (form.id === 'settings-form') await saveSettings(form);
     else if (form.id === 'staff-form') await saveStaff(form);
     else if (form.id === 'class-form') await saveCatalog(form, 'classes');
