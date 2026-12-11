@@ -163,3 +163,5 @@ td small{display:block;color:#96a1af;font-size:9px;margin-top:4px}
   .form-footer{grid-column:1}
   .top-actions .export-button{max-width:118px;white-space:normal;line-height:1.2}
 }
+
+.inline-form{display:flex;gap:8px;margin:0 0 12px}.inline-form input{flex:1;min-width:0}.inline-form .button{flex:none}@media(max-width:440px){.inline-form{flex-direction:column}.inline-form .button{width:100%}}
