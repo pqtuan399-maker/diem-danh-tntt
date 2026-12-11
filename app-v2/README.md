@@ -18,7 +18,7 @@
 1. Dùng Supabase project hiện có: `dyhymhhfsgzwglhacqng`. Không tạo thêm project.
 2. Năm file trong `../supabase/migrations/` được lưu trên GitHub. Có thể chạy qua workflow thủ công **Actions → Apply Supabase PostgreSQL migrations** sau khi thêm GitHub Repository Secret `SUPABASE_DB_URL`. Hướng dẫn chi tiết ở `../supabase/README.md`.
 3. Migration thứ năm tạo xứ đoàn Trình Xuyên với UUID cố định `f5b1c86a-4d2e-4f3d-9a21-6f7c23b8e541`, tự cấp quyền ADMIN cho `pqtuan399@gmail.com` khi tài khoản xuất hiện trong Supabase Auth. Không cần tự tạo hoặc sao chép Unit UUID.
-4. Google OAuth vẫn cần OAuth Client ID và Client Secret do Google Cloud Console cấp. Chỉ nhập Client Secret trong Supabase Dashboard → Authentication → Providers → Google; tuyệt đối không đưa secret vào GitHub hoặc `config.js`.
+4. Google OAuth chỉ dành cho ADMIN `pqtuan399@gmail.com`; cần OAuth Client ID và Client Secret do Google Cloud Console cấp. Người phụ trách lớp dùng username/mật khẩu nội bộ, không cần Gmail.
 5. Thêm URL ứng dụng `https://pqtuan399-maker.github.io/diem-danh-tntt/app-v2/` vào Supabase Authentication → URL Configuration và khai báo callback URL theo địa chỉ Supabase hiển thị trong cấu hình Google provider.
 
 `config.js` đã chứa Project URL, publishable key và Unit UUID công khai. Tuyệt đối không đưa service_role/secret key, database password hoặc OAuth client secret vào file này.
